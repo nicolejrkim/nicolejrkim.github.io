@@ -16,9 +16,9 @@ ninja.data = [{
           handler: () => {
             window.location.href = "/projects/";
           },
-        },{id: "nav-notes",
-          title: "notes",
-          description: "Study notes with interactive viewers, grouped by topic. Written to come back to whenever I&#39;m lost.",
+        },{id: "nav-blog",
+          title: "blog",
+          description: "Study notes with interactive viewers, grouped by topic.",
           section: "Navigation",
           handler: () => {
             window.location.href = "/notes/";
