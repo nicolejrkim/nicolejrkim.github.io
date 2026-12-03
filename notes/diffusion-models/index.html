@@ -69,7 +69,7 @@ nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);border-block:1.5px so
 nav.scroll a{color:var(--ink);text-decoration:none;padding:10px 14px;border-radius:8px;font-weight:500;font-size:15px}nav.scroll a:hover{background:var(--card)}
 @media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
 </style>
-<nav class="scroll" aria-label="Sections"><a href="#problem">1. The problem</a><a href="#method">2. DDPM</a><a href="#score">3. Score and SDE view</a><a href="#compare">4. Versus alternatives</a><a href="#steps">5. Fast sampling</a><a href="#guidance">6. Guidance</a><a href="#code">7. Code</a><a href="#robotics">8. Robotics</a><a href="#cheat">9. Cheat sheet</a></nav>
+<nav class="scroll" aria-label="Sections"><a href="#problem">1. The problem</a><a href="#method">2. DDPM</a><a href="#score">3. Score and SDE view</a><a href="#compare">4. Versus alternatives</a><a href="#steps">5. Fast sampling</a><a href="#guidance">6. Guidance</a><a href="#code">7. Code</a><a href="#robotics">8. Robotics</a><a href="#cheat">9. Quick note</a></nav>
 
 <style>
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
@@ -270,7 +270,7 @@ def sample(model, n, d, steps=50):
 </div></section>
 
 <section class="band" id="cheat" style="background:var(--em);color:#04140d"><div class="wrap">
-<h2>9. Cheat sheet for when you're lost</h2>
+<h2>9. Quick note</h2>
 <div class="two">
 <div class="box" style="background:var(--bg);color:var(--ink);border-color:transparent">
 <h3>The five lines</h3>
