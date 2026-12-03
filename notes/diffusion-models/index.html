@@ -122,7 +122,7 @@ nav.scroll a{color:var(--ink);text-decoration:none;padding:10px 14px;border-radi
 <style>
 table{border-collapse:collapse;width:100%;margin:8px 0 24px}th,td{text-align:left;padding:10px 12px;border-bottom:1.5px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--mut);font-weight:500}td:first-child{font-weight:700}
 .seg{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
-#f2{min-height:300px;aspect-ratio:16/9;background:var(--card);border-radius:14px;border:1.5px solid var(--line)}
+#f2,#f4{height:clamp(260px,48vw,620px);background:var(--card);border-radius:14px;border:1.5px solid var(--line)}
 </style>
 <section class="band" id="score"><div class="wrap">
 <h2>3. The same model, seen as a score and as an SDE</h2>
@@ -217,9 +217,9 @@ table{border-collapse:collapse;width:100%;margin:8px 0 24px}th,td{text-align:lef
 <button id="weak" aria-pressed="true">Weak conditional model</button>
 <div class="grow" style="flex-basis:240px"><label for="w4">Guidance w</label><input type="range" id="w4" min="0" max="6" step="0.25" value="0"><b id="w4v" style="min-width:4ch">0.00</b></div>
 </div>
-<div class="fig" id="f4" style="min-height:300px;aspect-ratio:16/10;background:var(--bg);border-radius:14px;border:1.5px solid var(--line)"><canvas id="c4" aria-label="Guided samples on two moons"></canvas></div>
+<div class="fig" id="f4" style="min-height:0;background:var(--bg);border-radius:14px;border:1.5px solid var(--line)"><canvas id="c4" aria-label="Guided samples on two moons"></canvas></div>
 <div class="stat" style="justify-content:flex-start;gap:24px"><span>On-class <b id="g4a"></b></span><span>Coverage of class <b id="g4b"></b></span></div>
-<p class="mut" style="margin-top:10px">With the weak model at \(w=0\), many samples land on the wrong moon. Raising \(w\) fixes that. Push further and coverage falls: samples concentrate on the parts of the moon furthest from the other class, the toy version of the diversity loss at high guidance. With the exact conditional model, guidance cannot improve class accuracy and only costs diversity.</p>
+<p class="mut" style="margin-top:10px">With the weak model at \(w=0\), about one sample in six lands on the wrong moon. Raising \(w\) fixes that. Push further and coverage falls: samples concentrate on the parts of the moon furthest from the other class, the toy version of the diversity loss at high guidance. With the exact conditional model, guidance cannot improve class accuracy and only costs diversity.</p>
 </div></section>
 
 <style>
