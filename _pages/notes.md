@@ -9,7 +9,7 @@ nav_order: 4
 
 <nav class="notes-toc mb-4">
   {% for section in site.data.notes %}
-    <a class="badge badge-pill notes-chip" href="#{{ section.id }}">{{ section.section }} · {{ section.notes | size }}</a>
+    <a class="notes-chip" href="#{{ section.id }}">{{ section.section }} · {{ section.notes | size }}</a>
   {% endfor %}
 </nav>
 
@@ -38,7 +38,7 @@ nav_order: 4
 {% endfor %}
 
 <style>
-  .notes-chip { font-size: 0.85rem; font-weight: 500; padding: 0.45em 0.9em; margin: 0 0.3rem 0.4rem 0; border: 1px solid var(--global-theme-color); color: var(--global-theme-color); background: transparent; }
+  .notes-chip { display: inline-block; border-radius: 999px; line-height: 1.4; text-decoration: none; font-size: 0.85rem; font-weight: 500; padding: 0.45em 0.9em; margin: 0 0.3rem 0.4rem 0; border: 1px solid var(--global-theme-color); color: var(--global-theme-color); background: transparent; }
   .notes-chip:hover { background: var(--global-theme-color); color: var(--global-bg-color); text-decoration: none; }
   .notes-section-title { font-size: 1.5rem; margin-bottom: 0.25rem; }
   .notes-card { display: block; color: inherit; border: 1px solid var(--global-divider-color); background: var(--global-card-bg-color); transition: border-color 0.15s ease; }
