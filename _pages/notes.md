@@ -1,8 +1,8 @@
 ---
 layout: page
 permalink: /notes/
-title: notes
-description: Study notes with interactive viewers, grouped by topic. Written to come back to whenever I'm lost.
+title: blog
+description: Study notes with interactive viewers, grouped by topic.
 nav: true
 nav_order: 4
 ---
