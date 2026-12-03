@@ -203,22 +203,6 @@ html[data-theme="dark"] {
   margin-bottom: 16px;
 }
 
-.notes-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45em;
-  padding: 0.3em 0.75em;
-  border-radius: 999px;
-  background: var(--notes-accent-bg);
-  color: var(--notes-accent);
-  font-size: 13px;
-  font-weight: 600;
-
-  i {
-    font-size: 0.75em;
-  }
-}
-
 .notes-date {
   margin-left: auto;
   font-size: 13.5px;

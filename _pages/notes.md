@@ -65,9 +65,6 @@ nav_order: 4
           data-search="{{ note.title | append: ' ' | append: note.summary | append: ' ' | append: note.viewers | append: ' ' | append: tag_text | downcase | escape }}"
         >
           <div class="notes-card-top">
-            {% if viewers.size > 0 %}
-              <span class="notes-badge"><i class="fa-solid fa-play" aria-hidden="true"></i> {{ viewers.size }} viewers</span>
-            {% endif %}
             {% if note.updated %}
               <time class="notes-date" datetime="{{ note.updated | date: '%Y-%m-%d' }}">{{ note.updated | date: '%b %-d, %Y' }}</time>
             {% endif %}
