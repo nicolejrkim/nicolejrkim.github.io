@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GAN notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, precise study reference — a notebook you return to when lost
+   COLOUR and TYPE: white, emerald #00a86b, pale pink #ffd6e0, black; Schibsted Grotesk
+   LAYOUT: hero viewer, section links, numbered compartments, code, quick notes */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#e9f3ee);--mut:light-dark(#4a5550,#9bb3a8);--em:light-dark(#00a86b,#1fd18f);--emd:light-dark(#007a4d,#5fe3ad);--pk:light-dark(#ffd6e0,#3a1822);--pki:light-dark(#8a1f3d,#ffc2d1);--line:light-dark(#d9e2dd,#1d3329);--card:light-dark(#f4f8f6,#0a1f16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.1;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,34px)}h3{font-size:19px;font-weight:700}
+p{max-width:68ch;margin:0 0 1em}.mut{color:var(--mut)}a{color:var(--emd)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:260px;background:var(--card);border-radius:14px;border:1.5px solid var(--line)}.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere;font-family:"JetBrains Mono",monospace;font-size:.9em}html{scroll-padding-top:72px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button:focus-visible,input:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+input[type=range]{accent-color:var(--em);width:100%;min-height:44px}
+.math{overflow-x:auto;overflow-y:hidden;padding:4px 0;margin:0 0 1em}.box .math,.fam .math{font-size:15px}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero .fig{aspect-ratio:1/1;min-height:300px}
+.tag{display:inline-block;background:var(--pk);color:var(--pki);font-weight:700;font-size:14px;padding:4px 12px;border-radius:6px;margin-bottom:14px}
+.back{display:inline-block;color:var(--mut);text-decoration:none;font-size:15px;margin-bottom:12px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.ctl .grow{flex:1 1 200px;display:flex;gap:10px;align-items:center}.ctl label{white-space:nowrap}.ctl b{font-variant-numeric:tabular-nums;min-width:3ch}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut);margin-top:10px}.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+.read{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;margin-top:10px}.read b{font-variant-numeric:tabular-nums}
+.howto{margin:0 0 14px;padding-left:1.3em;font-size:15.5px;max-width:60ch}.howto li{margin-bottom:6px}
+.cap{background:var(--pk);color:var(--pki);border-radius:10px;padding:12px 16px;font-size:15.5px;max-width:none}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);border-block:1.5px solid var(--line);background:var(--bg)}
+nav.scroll a{color:var(--ink);text-decoration:none;padding:10px 14px;border-radius:8px;font-weight:500;font-size:15px}nav.scroll a:hover{background:var(--card)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+.box{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:20px 22px}
+.box.em{background:var(--em);color:#04140d;border-color:var(--em)}.box.em a{color:#04140d}
+.box.pk{background:var(--pk);color:var(--pki);border-color:transparent}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}.pair .fig{aspect-ratio:4/3;min-height:220px}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.tri .fig{aspect-ratio:1/1;min-height:180px}
+.stat{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;margin:8px 2px 0;font-size:15px}.stat b{font-variant-numeric:tabular-nums}
+.wide{aspect-ratio:16/8;min-height:280px}
+table{border-collapse:collapse;width:100%;margin:8px 0 24px}th,td{text-align:left;padding:10px 12px;border-bottom:1.5px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--mut);font-weight:500}td:first-child{font-weight:700}
+.tbl{overflow-x:auto}
+.code{position:relative;background:#04140d;color:#d8efe4;border-radius:14px;padding:20px 22px;margin:0 0 20px}
+.code pre{margin:0;font:14px/1.6 "JetBrains Mono",monospace}.code button{position:absolute;top:10px;right:10px;color:#d8efe4;border-color:#3d6b57;min-height:36px;font-size:14px}
+.cheat{background:var(--em);color:#04140d}.cheat .box{background:var(--bg);color:var(--ink);border-color:transparent}
+.series{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.series a{font-size:14px;padding:6px 10px;border-radius:6px;background:var(--bg);color:var(--ink);text-decoration:none}
+@media(max-width:760px){.hero,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.pair,.tri{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'}};</script>
+</head>
+<body>
+<header class="band"><div class="wrap hero">
+<div>
+<a class="back" href="/notes/#generative-modeling">&larr; Blog</a><br>
+<span class="tag">Generative Modeling</span>
+<h1>Generative adversarial networks: learn a sampler against a critic</h1>
+<p>A generator maps noise to samples in one pass; a discriminator tries to tell them from data. No likelihood is ever computed: the discriminator's judgement is the training signal, and at its optimum it measures a divergence between the two distributions.</p>
+<ol class="howto">
+<li><b>Top panel:</b> data (green), generator (black) and the optimal discriminator \(D^*(x)\) (pink, 0 to 1).</li>
+<li><b>Move the generator's mean.</b> The bottom panel plots Jensen–Shannon (what the original GAN minimizes) and Wasserstein-1 against that mean; the dot is where you are.</li>
+<li><b>Move it far from the data.</b> JS flattens at \(\log 2\), so its gradient vanishes; Wasserstein keeps a useful slope.</li>
+</ol>
+<p class="cap" id="cap1"></p>
+</div>
+<div>
+<div class="fig" id="f1"><canvas id="c1" aria-label="Data, generator, optimal discriminator, and divergence curves"></canvas></div>
+<div class="ctl" role="group" aria-label="Data"><button data-d="1" aria-pressed="true">One-mode data</button><button data-d="2">Two-mode data</button></div>
+<div class="ctl"><div class="grow"><label for="s1m">generator mean</label><input type="range" id="s1m" min="-5" max="5" step="0.05" value="-2.5"><b id="s1mv"></b></div>
+<div class="grow"><label for="s1s">generator width</label><input type="range" id="s1s" min="0.15" max="2" step="0.01" value="0.5"><b id="s1sv"></b></div></div>
+<div class="read"><span>JS <b id="r1a"></b></span><span>G loss 2JS − log 4 <b id="r1b"></b></span><span>W₁ <b id="r1c"></b></span><span>slopes d/dmean: JS <b id="r1d"></b>, W₁ <b id="r1e"></b></span></div>
+</div>
+</div></header>
+
+<nav class="scroll" aria-label="Sections"><a href="#problem">1. The problem</a><a href="#method">2. The method</a><a href="#compare">3. Versus alternatives</a><a href="#dynamics">4. Training dynamics</a><a href="#code">5. Code</a><a href="#robotics">6. For robotics</a><a href="#cheat">7. Quick notes</a></nav>
+
+<section class="band" id="problem"><div class="wrap">
+<h2>1. The problem it solves</h2>
+<div class="two">
+<div class="box"><h3>Before: likelihood or nothing</h3>
+<p style="margin:0">Likelihood-based models need a tractable density, which constrains the architecture (autoregressive order, invertibility) or forces a bound (VAE). For natural images, a Gaussian likelihood in pixel space also rewards blurry averages.</p></div>
+<div class="box em"><h3>The GAN answer</h3>
+<p style="margin:0">Drop the density. Parameterize only a sampler \(G(z)\), and replace the likelihood with a learned two-sample test: a classifier \(D\) that separates data from samples. Any differentiable \(G\) works, and the classifier's features define what "realistic" means (Goodfellow et al. 2014).</p></div>
+</div>
+</div></section>
+
+<section class="band" id="method" style="background:var(--card)"><div class="wrap">
+<h2>2. The method, step by step</h2>
+<div class="two">
+<div>
+<h3>The minimax game</h3>
+<div class="math">\[\min_G\max_D\ V(D,G)=\mathbb E_{x\sim p_{\text{data}}}\log D(x)+\mathbb E_{z\sim p(z)}\log\big(1-D(G(z))\big)\]</div>
+<h3>The optimal discriminator</h3>
+<p>For fixed \(G\) with density \(p_G\), maximizing pointwise gives</p>
+<div class="math">\[D^*(x)=\frac{p_{\text{data}}(x)}{p_{\text{data}}(x)+p_G(x)}\]</div>
+<p>a density-ratio estimator. Plugging it back in:</p>
+<div class="math">\[V(D^*,G)=2\,\mathrm{JS}(p_{\text{data}}\,\|\,p_G)-\log 4\]</div>
+</div>
+<div>
+<h3>In practice</h3>
+<p>Alternate a few steps of \(D\) and one of \(G\). The generator uses the non-saturating loss \(-\log D(G(z))\) instead of \(\log(1-D(G(z)))\), which has the same fixed point but strong gradients when \(D\) confidently rejects samples.</p>
+<h3>Other divergences</h3>
+<p>f-GAN: any f-divergence via its variational (Fenchel) form. WGAN: the Wasserstein-1 distance through Kantorovich–Rubinstein duality, with a 1-Lipschitz critic:</p>
+<div class="math">\[W_1(p,q)=\sup_{\|f\|_L\le1}\ \mathbb E_p f(x)-\mathbb E_q f(x)\]</div>
+<p>Unlike JS, \(W_1\) keeps growing with distance even when the supports do not overlap (hero viewer).</p>
+<h3>Sampling</h3>
+<p>\(x=G(z)\), \(z\sim\mathcal N(0,I)\): one call.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="compare"><div class="wrap">
+<h2>3. How it differs from its alternatives</h2>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Aspect</th><th>GAN</th><th>VAE</th><th>Diffusion / flow matching</th><th>Consistency model</th></tr></thead>
+<tbody>
+<tr><td>Training signal</td><td>Adversarial game</td><td>ELBO</td><td>Regression on a fixed path</td><td>Regression (self-consistency)</td></tr>
+<tr><td>Calls per sample</td><td>1</td><td>1</td><td>Many</td><td>1 to 4</td></tr>
+<tr><td>Likelihood</td><td>None</td><td>Lower bound</td><td>Via ODE</td><td>None</td></tr>
+<tr><td>Divergence behaviour</td><td>JS or reverse-KL-like: mode seeking</td><td>Forward KL: mode covering</td><td>Forward KL (weighted)</td><td>Inherits its ODE</td></tr>
+<tr><td>Failure mode</td><td>Oscillation, mode collapse</td><td>Blur</td><td>Slow sampling</td><td>Quality gap at 1 step</td></tr>
+</tbody></table></div>
+<div class="box pk"><b>Precise relation.</b> A GAN generator and a consistency model are the same kind of object: a one-pass map pushing \(\mathcal N(0,I)\) onto \(p_{\text{data}}\). The GAN finds <em>some</em> such map through a game; the consistency model learns the specific map defined by a probability-flow ODE, by regression. That fixed target is why consistency training avoids adversarial instability.</div>
+</div></section>
+
+<section class="band" id="dynamics" style="background:var(--card)"><div class="wrap">
+<h2>4. Why training oscillates: the Dirac-GAN</h2>
+<p>The smallest GAN (Mescheder et al. 2018): data is a point at 0, the generator is a point at \(\theta\), and the discriminator is linear, \(D_\psi(x)=\psi x\). The equilibrium is \((\theta,\psi)=(0,0)\). The plot shows the gradient field of the game and the path of the chosen update rule from \((1,1)\).</p>
+<div class="math">\[L(\theta,\psi)=f(\psi\theta)+f(0),\quad f(t)=-\log(1+e^{-t}),\qquad \theta\downarrow L,\ \ \psi\uparrow L\]</div>
+<div class="ctl" role="group" aria-label="Update rule" style="margin:0 0 10px"><button data-u="sim" aria-pressed="true">Simultaneous GD</button><button data-u="alt">Alternating GD</button><button data-u="r1">Alternating + R1 penalty</button></div>
+<div class="ctl" style="margin:0 0 14px"><div class="grow"><label for="s2h">learning rate</label><input type="range" id="s2h" min="0.02" max="0.5" step="0.01" value="0.2"><b id="s2hv"></b></div><div class="grow"><label for="s2g">penalty γ</label><input type="range" id="s2g" min="0.05" max="2" step="0.05" value="0.5"><b id="s2gv"></b></div></div>
+<div class="fig wide" id="f2"><canvas id="c2" aria-label="Trajectory of generator and discriminator parameters"></canvas></div>
+<div class="read"><span>Distance to equilibrium after 400 steps <b id="r2"></b></span></div>
+<p class="mut" id="cap2" style="margin-top:10px"></p>
+</div></section>
+
+<section class="band" id="code"><div class="wrap">
+<h2>5. Minimal training and sampling code</h2>
+<div class="code"><button class="cp">Copy</button><pre><code>import torch, torch.nn.functional as F
+
+def d_step(G, D, x, opt_d, z_dim, gamma=1.0):
+    fake = G(torch.randn(x.shape[0], z_dim)).detach()
+    x = x.requires_grad_(True)
+    real_logit = D(x)
+    loss = F.softplus(-real_logit).mean() + F.softplus(D(fake)).mean()
+    g, = torch.autograd.grad(real_logit.sum(), x, create_graph=True)
+    loss = loss + 0.5 * gamma * (g ** 2).flatten(1).sum(1).mean()   # R1 penalty
+    opt_d.zero_grad(); loss.backward(); opt_d.step()
+
+def g_step(G, D, n, opt_g, z_dim):
+    loss = F.softplus(-D(G(torch.randn(n, z_dim)))).mean()         # non-saturating
+    opt_g.zero_grad(); loss.backward(); opt_g.step()
+
+for x in loader:                  # alternate the two players
+    d_step(G, D, x, opt_d, z_dim)
+    g_step(G, D, x.shape[0], opt_g, z_dim)
+
+sample = G(torch.randn(16, z_dim))   # one call</code></pre></div>
+<p><code>softplus(-l)</code> is \(-\log\sigma(l)\), so with logits \(l=D(x)\) these are the standard binary cross-entropy losses.</p>
+</div></section>
+
+<section class="band" id="robotics" style="background:var(--card)"><div class="wrap">
+<h2>6. For robotics</h2>
+<p>In control, the discriminator is often more useful than the generator: it scores how "expert-like" or "natural" a state transition is, and that score becomes a reward.</p>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Method</th><th>Generator</th><th>Discriminator used as</th></tr></thead>
+<tbody>
+<tr><td><a href="https://arxiv.org/abs/1606.03476">GAIL</a> (Ho and Ermon 2016)</td><td>The policy, trained by RL</td><td>A learned reward that matches expert occupancy</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2104.02180">AMP</a> (Peng et al. 2021)</td><td>A physics-based character policy</td><td>A style reward from motion data, added to a task reward</td></tr>
+</tbody></table></div>
+<p>For direct action generation, GANs have largely given way to diffusion and flow policies, which train more stably and cover modes better.</p>
+</div></section>
+
+<section class="band cheat" id="cheat"><div class="wrap">
+<h2>7. Quick notes</h2>
+<div class="two">
+<div class="box"><h3>The four lines</h3>
+<div class="math">\[\min_G\max_D\ \mathbb E\log D(x)+\mathbb E\log(1-D(G(z)))\]</div>
+<div class="math">\[D^*=p_{\text{data}}/(p_{\text{data}}+p_G)\]</div>
+<div class="math">\[V(D^*,G)=2\,\mathrm{JS}(p_{\text{data}}\|p_G)-\log4\]</div>
+<div class="math" style="margin:0">\[W_1=\sup_{\|f\|_L\le1}\mathbb E_pf-\mathbb E_qf\]</div>
+</div>
+<div class="box"><h3>The ideas in one breath</h3>
+<p>Learn a one-pass sampler without any density, using a classifier as a learned divergence. At the optimal classifier the game minimizes Jensen–Shannon, which goes flat when distributions do not overlap; Wasserstein critics fix that. The game itself is the hard part: plain gradient play circles or diverges, and penalties on the critic's gradient restore convergence.</p>
+<h3>Further reading</h3>
+<p><a href="https://arxiv.org/abs/1406.2661">Goodfellow et al., GAN</a> · <a href="https://arxiv.org/abs/1606.00709">Nowozin et al., f-GAN</a> · <a href="https://arxiv.org/abs/1701.07875">Arjovsky et al., WGAN</a> · <a href="https://arxiv.org/abs/1704.00028">Gulrajani et al., WGAN-GP</a> · <a href="https://arxiv.org/abs/1801.04406">Mescheder et al., GAN convergence</a> · <a href="https://arxiv.org/abs/2104.02180">Peng et al., AMP</a></p>
+<h3>Series</h3>
+<div class="series"><a href="/notes/generative-modeling-math/">What they all solve</a><a href="/notes/generative-models-compared/">Compared</a><a href="/notes/autoregressive-models/">AR</a><a href="/notes/variational-autoencoders/">VAE</a><a href="/notes/normalizing-flows/">Flows</a><a href="/notes/energy-based-models/">EBM</a><a href="/notes/diffusion-models/">Diffusion</a><a href="/notes/flow-matching/">Flow matching</a><a href="/notes/consistency-models/">Consistency</a></div>
+</div>
+</div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const gauss=()=>{const u=rnd()||1e-9,v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color='var('+n+')';return getComputedStyle(probe).color||'#000'};
+function fit(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,c=cv.getContext('2d');cv.width=Math.max(1,r.width*d);cv.height=Math.max(1,r.height*d);c.setTransform(d,0,0,d,0,0);return{c,w:r.width,h:r.height}}
+function dot(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+function poly(c,xs,ys,col,lw,dash){c.strokeStyle=col;c.lineWidth=lw||2;c.setLineDash(dash||[]);c.beginPath();for(let i=0;i<xs.length;i++)i?c.lineTo(xs[i],ys[i]):c.moveTo(xs[i],ys[i]);c.stroke();c.setLineDash([])}
+function label(c,t,x,y,col,size,weight){c.fillStyle=col;c.font=(weight||500)+' '+(size||13)+'px "Schibsted Grotesk",sans-serif';c.fillText(t,x,y)}
+const PINK='#e0567d',reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const npdf=(x,m,s)=>Math.exp(-((x-m)**2)/(2*s*s))/(s*Math.sqrt(2*Math.PI));
+function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+.3275911*x),y=1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return s*y}
+const Phi=x=>.5*(1+erf(x/Math.SQRT2)),phi=x=>Math.exp(-x*x/2)/Math.sqrt(2*Math.PI);
+const DRAW=[];function watch(el,f){DRAW.push(f);new ResizeObserver(()=>f()).observe(el)}
+function seg(sel,cb){const bs=document.querySelectorAll(sel);bs.forEach(b=>b.addEventListener('click',()=>{bs.forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b)}))}
+
+/* viewer 1: optimal discriminator, JS and W1 for a Gaussian generator */
+const NG=600,XL=-9,XR=9,DX=(XR-XL)/(NG-1),XS=Array.from({length:NG},(_,i)=>XL+i*DX);
+let dm=1,gm=-2.5,gs=.5,P=[],FP=[];
+function setData(){P=XS.map(x=>dm===1?npdf(x,2,.4):.5*npdf(x,-2,.4)+.5*npdf(x,2,.4));FP=[];let a=0;P.forEach(p=>{a+=p*DX;FP.push(a)})}
+function divs(m,s){let js=0,w=0,a=0;for(let i=0;i<NG;i++){const p=P[i],q=npdf(XS[i],m,s),mm=.5*(p+q);if(p>1e-300)js+=.5*p*Math.log(p/mm);if(q>1e-300)js+=.5*q*Math.log(q/mm);a+=q*DX;w+=Math.abs(FP[i]-a)}return[js*DX,w*DX]}
+let CURV=[];
+function comp1(){CURV=[];for(let m=-5;m<=5.001;m+=.1)CURV.push([m,...divs(m,gs)]);draw1()}
+function draw1(){if(!CURV.length)return;const {c,w,h}=fit($('c1')),ink=css('--ink'),em=css('--em'),mut=css('--mut'),line=css('--line');
+const X=x=>(x+6)/12*w,top=h*.56,Q=XS.map(x=>npdf(x,gm,gs)),mx=Math.max(...P,...Q)*1.1,Y=v=>top-6-v/mx*(top-24),YD=v=>top-6-v*(top-24);
+c.strokeStyle=line;c.beginPath();c.moveTo(0,top-6);c.lineTo(w,top-6);c.stroke();
+c.globalAlpha=.3;c.fillStyle=em;c.beginPath();c.moveTo(X(XL),Y(0));XS.forEach((x,i)=>c.lineTo(X(x),Y(P[i])));c.lineTo(X(XR),Y(0));c.fill();c.globalAlpha=1;
+poly(c,XS.map(X),P.map(Y),em,2);poly(c,XS.map(X),Q.map(Y),ink,2.2);
+const Dv=XS.map((x,i)=>{const s=P[i]+Q[i];return s<1e-12?NaN:P[i]/s});c.strokeStyle=PINK;c.lineWidth=2;c.beginPath();let on=false;XS.forEach((x,i)=>{if(isNaN(Dv[i])){on=false;return}on?c.lineTo(X(x),YD(Dv[i])):c.moveTo(X(x),YD(Dv[i]));on=true});c.stroke();
+label(c,'D*(x)',w-46,YD(1)+12,PINK,12,600);
+const b0=top+18,b1=h-18,Ym=(v,mxv)=>b1-v/mxv*(b1-b0-10),XM=m=>(m+5)/10*(w-20)+10,mj=Math.log(2),mw=Math.max(...CURV.map(r=>r[2]));
+c.strokeStyle=line;c.beginPath();c.moveTo(10,b1);c.lineTo(w-10,b1);c.stroke();
+poly(c,CURV.map(r=>XM(r[0])),CURV.map(r=>Ym(r[1],mj)),PINK,2.2);poly(c,CURV.map(r=>XM(r[0])),CURV.map(r=>Ym(r[2],mw)),ink,2.2,[6,4]);
+c.strokeStyle=mut;c.setLineDash([2,4]);c.beginPath();c.moveTo(10,Ym(mj,mj));c.lineTo(w-10,Ym(mj,mj));c.stroke();c.setLineDash([]);label(c,'log 2',w-44,Ym(mj,mj)-4,mut,11);
+const [js,w1]=divs(gm,gs);dot(c,XM(gm),Ym(js,mj),5,PINK);dot(c,XM(gm),Ym(w1,mw),5,ink);
+label(c,'JS (solid) and W₁ (dashed) vs. generator mean',10,b0+2,mut,12);
+const [ja,wa]=divs(gm+.05,gs),[jb,wb]=divs(gm-.05,gs);
+$('r1a').textContent=js.toFixed(3);$('r1b').textContent=(2*js-Math.log(4)).toFixed(3);$('r1c').textContent=w1.toFixed(3);$('r1d').textContent=((ja-jb)/.1).toFixed(3);$('r1e').textContent=((wa-wb)/.1).toFixed(3);
+$('s1mv').textContent=gm.toFixed(2);$('s1sv').textContent=gs.toFixed(2);
+$('cap1').textContent=js>.68?'The generator barely overlaps the data. D* is 1 on the data and 0 on the samples, JS sits at its ceiling log 2 ≈ 0.693, and its slope is near zero: the generator gets almost no signal about which way to move. W₁ still grows with distance, so its slope points the way.':dm===2&&gs<.7&&Math.abs(Math.abs(gm)-2)<.4?'A narrow generator on one of the two modes: JS is well below log 2 even though half the data is ignored. This local minimum is mode collapse in miniature.':'Where the generator overlaps the data, D* drops towards 1/2 and both JS and W₁ give a useful slope.'}
+seg('[data-d]',b=>{dm=+b.dataset.d;setData();comp1()});
+$('s1m').addEventListener('input',e=>{gm=+e.target.value;draw1()});
+$('s1s').addEventListener('input',e=>{gs=+e.target.value;comp1()});
+setData();watch($('f1'),draw1);comp1();
+
+/* viewer 2: Dirac-GAN, Mescheder et al. 2018 */
+const fp=t=>1/(1+Math.exp(t));   /* f'(t) for f(t) = -log(1 + e^-t) */
+let rule='sim',lr=.2,gam=.5,PATH=[];
+function run2(){let th=1,ps=1;PATH=[[th,ps]];for(let k=0;k<400;k++){
+if(rule==='sim'){const g=fp(ps*th),nt=th-lr*ps*g,np=ps+lr*th*g;th=nt;ps=np}
+else{const gp=fp(ps*th);ps=ps+lr*(th*gp-(rule==='r1'?gam*ps:0));const gt=fp(ps*th);th=th-lr*ps*gt}
+PATH.push([th,ps]);if(Math.abs(th)>50||Math.abs(ps)>50)break}
+const e=PATH[PATH.length-1],d=Math.hypot(e[0],e[1]);$('r2').textContent=d>50?'diverged':d.toFixed(3);
+$('s2hv').textContent=lr.toFixed(2);$('s2gv').textContent=gam.toFixed(2);
+$('cap2').textContent=rule==='sim'?'Simultaneous gradient steps spiral outwards: the game\'s Jacobian at the equilibrium has purely imaginary eigenvalues, and a discrete step pushes every orbit out.':rule==='alt'?'Alternating steps stay on a closed orbit around the equilibrium: bounded, but they never settle. This is the oscillation seen in real GAN training.':'Penalizing the discriminator\'s gradient on real data (R1) adds damping: the orbit spirals into the equilibrium.';draw2()}
+function draw2(){if(!PATH.length)return;const {c,w,h}=fit($('c2')),ink=css('--ink'),mut=css('--mut'),line=css('--line'),R=2.2,sc=Math.min(w,h)/(2*R)*.92,X=t=>w/2+t*sc,Y=p=>h/2-p*sc;
+c.strokeStyle=line;c.beginPath();c.moveTo(0,h/2);c.lineTo(w,h/2);c.moveTo(w/2,0);c.lineTo(w/2,h);c.stroke();
+c.strokeStyle=mut;c.lineWidth=1;for(let a=-2;a<=2.01;a+=.4)for(let b=-2;b<=2.01;b+=.4){const g=fp(a*b),vt=-a*0-b*g,vp=a*g-(rule==='r1'?gam*b:0),n=Math.hypot(vt,vp)||1,l=.14/n*Math.min(n,1.2);c.beginPath();c.moveTo(X(a),Y(b));c.lineTo(X(a+vt*l),Y(b+vp*l));c.stroke();dot(c,X(a+vt*l),Y(b+vp*l),1.4,mut)}
+c.save();c.beginPath();c.rect(0,0,w,h);c.clip();poly(c,PATH.map(p=>X(p[0])),PATH.map(p=>Y(p[1])),PINK,2);c.restore();
+dot(c,X(1),Y(1),5,ink);dot(c,X(0),Y(0),5,css('--em'));label(c,'θ (generator)',w-92,h/2-8,mut,12);label(c,'ψ (discriminator)',w/2+8,14,mut,12);label(c,'equilibrium',X(0)+8,Y(0)+16,css('--em'),12,600)}
+seg('[data-u]',b=>{rule=b.dataset.u;run2()});
+$('s2h').addEventListener('input',e=>{lr=+e.target.value;run2()});$('s2g').addEventListener('input',e=>{gam=+e.target.value;run2()});
+watch($('f2'),draw2);run2();
+
+document.querySelectorAll('.cp').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.nextElementSibling.textContent);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',1600)}));
+const redrawAll=()=>DRAW.forEach(f=>f());
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redrawAll);
+new MutationObserver(redrawAll).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+</body>
+</html>

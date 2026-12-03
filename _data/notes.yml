@@ -4,6 +4,13 @@
   id: generative-modeling
   description: Learning to sample from data distributions.
   notes:
+    - title: What every generative model solves
+      url: /notes/generative-modeling-math/
+      summary: >-
+        One problem, min D(p_data, p_θ): five representations, six divergences, and the identity each family uses.
+      viewers: One distribution as density, energy, score, map and path · divergence landscapes for a Gaussian fit
+      tags: [divergences, score matching, transport, overview]
+      updated: 2026-12-03
     - title: Generative models compared
       url: /notes/generative-models-compared/
       summary: >-
@@ -11,15 +18,57 @@
       viewers: Five sampling mechanisms on one mixture · forward vs. reverse KL vs. JS fits · 1-D spline flow with exact likelihood
       tags: [VAE, GAN, normalizing flows, EBM, diffusion, comparison]
       updated: 2026-12-03
-    - title: Flow matching
-      url: /notes/flow-matching/
-      summary: Regress a velocity field that carries noise to data.
-      viewers: Conditional vs. marginal flow · 1-D paths vs. diffusion · few-step sampling
-      tags: [flow matching, diffusion, CNFs]
+    - title: Autoregressive models
+      url: /notes/autoregressive-models/
+      summary: >-
+        Chain rule, one conditional per coordinate: exact likelihood, sequential sampling.
+      viewers: Chain-rule sampler with temperature · independent vs. autoregressive vs. Gaussian fits and binning
+      tags: [autoregressive, transformers, discretization]
+      updated: 2026-12-03
+    - title: Variational autoencoders
+      url: /notes/variational-autoencoders/
+      summary: >-
+        A latent-variable model trained on the ELBO with an amortized encoder.
+      viewers: ELBO gap in a closed-form VAE · decoder capacity vs. noise and blur
+      tags: [VAE, ELBO, reparameterization]
+      updated: 2026-12-03
+    - title: Generative adversarial networks
+      url: /notes/generative-adversarial-networks/
+      summary: >-
+        A one-pass sampler trained against a discriminator instead of a likelihood.
+      viewers: Optimal discriminator with JS vs. Wasserstein · Dirac-GAN training dynamics
+      tags: [GAN, Wasserstein, adversarial]
+      updated: 2026-12-03
+    - title: Normalizing flows
+      url: /notes/normalizing-flows/
+      summary: >-
+        Invertible maps with exact likelihood through the change-of-variables formula.
+      viewers: 2-D coupling layers with exact density · live maximum-likelihood training of a 1-D flow
+      tags: [normalizing flows, change of variables, RealNVP]
+      updated: 2026-12-03
+    - title: Energy-based models
+      url: /notes/energy-based-models/
+      summary: >-
+        Unnormalized densities trained contrastively and sampled with Langevin dynamics.
+      viewers: Plain vs. annealed Langevin mixing · live EBM training with exact vs. short-run negatives
+      tags: [EBM, Langevin, MCMC]
       updated: 2026-12-03
     - title: Diffusion models
       url: /notes/diffusion-models/
       summary: Learn to denoise; sample with DDPM, DDIM and guidance.
       viewers: Forward noising vs. DDPM sampling · exact 1-D marginals with SDE vs. ODE paths · DDPM vs. DDIM step budget · classifier-free guidance
       tags: [diffusion, DDPM, score matching, DDIM, guidance]
+      updated: 2026-12-03
+    - title: Flow matching
+      url: /notes/flow-matching/
+      summary: Regress a velocity field that carries noise to data.
+      viewers: Conditional vs. marginal flow · 1-D paths vs. diffusion · few-step sampling
+      tags: [flow matching, diffusion, CNFs]
+      updated: 2026-12-03
+    - title: Consistency models
+      url: /notes/consistency-models/
+      summary: >-
+        Learn the ODE solution map to sample in one to a few calls.
+      viewers: Self-consistency along exact ODE paths · distilled student vs. teacher step budget
+      tags: [consistency models, distillation, few-step sampling]
       updated: 2026-12-03

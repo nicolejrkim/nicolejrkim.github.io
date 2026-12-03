@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Energy-based model notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, precise study reference — a notebook you return to when lost
+   COLOUR and TYPE: white, emerald #00a86b, pale pink #ffd6e0, black; Schibsted Grotesk
+   LAYOUT: hero viewer, section links, numbered compartments, code, quick notes */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#e9f3ee);--mut:light-dark(#4a5550,#9bb3a8);--em:light-dark(#00a86b,#1fd18f);--emd:light-dark(#007a4d,#5fe3ad);--pk:light-dark(#ffd6e0,#3a1822);--pki:light-dark(#8a1f3d,#ffc2d1);--line:light-dark(#d9e2dd,#1d3329);--card:light-dark(#f4f8f6,#0a1f16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.1;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,34px)}h3{font-size:19px;font-weight:700}
+p{max-width:68ch;margin:0 0 1em}.mut{color:var(--mut)}a{color:var(--emd)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:260px;background:var(--card);border-radius:14px;border:1.5px solid var(--line)}.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere;font-family:"JetBrains Mono",monospace;font-size:.9em}html{scroll-padding-top:72px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button:focus-visible,input:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+input[type=range]{accent-color:var(--em);width:100%;min-height:44px}
+.math{overflow-x:auto;overflow-y:hidden;padding:4px 0;margin:0 0 1em}.box .math,.fam .math{font-size:15px}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero .fig{aspect-ratio:1/1;min-height:300px}
+.tag{display:inline-block;background:var(--pk);color:var(--pki);font-weight:700;font-size:14px;padding:4px 12px;border-radius:6px;margin-bottom:14px}
+.back{display:inline-block;color:var(--mut);text-decoration:none;font-size:15px;margin-bottom:12px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.ctl .grow{flex:1 1 200px;display:flex;gap:10px;align-items:center}.ctl label{white-space:nowrap}.ctl b{font-variant-numeric:tabular-nums;min-width:3ch}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut);margin-top:10px}.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+.read{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;margin-top:10px}.read b{font-variant-numeric:tabular-nums}
+.howto{margin:0 0 14px;padding-left:1.3em;font-size:15.5px;max-width:60ch}.howto li{margin-bottom:6px}
+.cap{background:var(--pk);color:var(--pki);border-radius:10px;padding:12px 16px;font-size:15.5px;max-width:none}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);border-block:1.5px solid var(--line);background:var(--bg)}
+nav.scroll a{color:var(--ink);text-decoration:none;padding:10px 14px;border-radius:8px;font-weight:500;font-size:15px}nav.scroll a:hover{background:var(--card)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+.box{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:20px 22px}
+.box.em{background:var(--em);color:#04140d;border-color:var(--em)}.box.em a{color:#04140d}
+.box.pk{background:var(--pk);color:var(--pki);border-color:transparent}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}.pair .fig{aspect-ratio:4/3;min-height:220px}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.tri .fig{aspect-ratio:1/1;min-height:180px}
+.stat{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;margin:8px 2px 0;font-size:15px}.stat b{font-variant-numeric:tabular-nums}
+.wide{aspect-ratio:16/8;min-height:280px}
+table{border-collapse:collapse;width:100%;margin:8px 0 24px}th,td{text-align:left;padding:10px 12px;border-bottom:1.5px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--mut);font-weight:500}td:first-child{font-weight:700}
+.tbl{overflow-x:auto}
+.code{position:relative;background:#04140d;color:#d8efe4;border-radius:14px;padding:20px 22px;margin:0 0 20px}
+.code pre{margin:0;font:14px/1.6 "JetBrains Mono",monospace}.code button{position:absolute;top:10px;right:10px;color:#d8efe4;border-color:#3d6b57;min-height:36px;font-size:14px}
+.cheat{background:var(--em);color:#04140d}.cheat .box{background:var(--bg);color:var(--ink);border-color:transparent}
+.series{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.series a{font-size:14px;padding:6px 10px;border-radius:6px;background:var(--bg);color:var(--ink);text-decoration:none}
+@media(max-width:760px){.hero,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.pair,.tri{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'}};</script>
+</head>
+<body>
+<header class="band"><div class="wrap hero">
+<div>
+<a class="back" href="/notes/#generative-modeling">&larr; Blog</a><br>
+<span class="tag">Generative Modeling</span>
+<h1>Energy-based models: any scalar network is a density, up to Z</h1>
+<p>Assign a low energy to likely points: \(p_\theta(x)=e^{-E_\theta(x)}/Z_\theta\). The architecture is unconstrained, but \(Z_\theta\) is intractable, so both training and sampling go through Markov chain Monte Carlo, usually Langevin dynamics.</p>
+<ol class="howto">
+<li><b>Green shading</b> is the density of an 8-mode energy landscape; <b>black dots</b> are 300 Langevin chains.</li>
+<li><b>Press Play</b>. Each step moves every particle downhill on the energy plus a little noise.</li>
+<li><b>Start all particles at one mode</b>, then compare plain and annealed Langevin: plain chains stay trapped; annealing over noise levels lets them spread to every mode.</li>
+</ol>
+<p class="cap" id="cap1"></p>
+</div>
+<div>
+<div class="fig" id="f1"><canvas id="c1" aria-label="Langevin particles on an energy landscape"></canvas></div>
+<div class="ctl mech" role="group" aria-label="Sampler"><button data-s="plain" aria-pressed="true">Plain Langevin</button><button data-s="ann">Annealed Langevin</button></div>
+<div class="ctl" role="group" aria-label="Initialization"><button data-i="noise" aria-pressed="true">Start: Gaussian noise</button><button data-i="mode">Start: all at one mode</button></div>
+<div class="ctl"><button id="p1">Play</button><div class="grow"><label for="s1e">step size η</label><input type="range" id="s1e" min="0.002" max="0.04" step="0.001" value="0.01"><b id="s1ev"></b></div></div>
+<div class="read"><span>Step <b id="r1a">0</b> / 300</span><span>Modes reached <b id="r1b"></b></span><span>Largest / smallest mode share <b id="r1c"></b></span></div>
+</div>
+</div></header>
+
+<nav class="scroll" aria-label="Sections"><a href="#problem">1. The problem</a><a href="#method">2. The method</a><a href="#compare">3. Versus alternatives</a><a href="#train">4. Training</a><a href="#code">5. Code</a><a href="#robotics">6. For robotics</a><a href="#cheat">7. Quick notes</a></nav>
+
+<section class="band" id="problem"><div class="wrap">
+<h2>1. The problem it solves</h2>
+<div class="two">
+<div class="box"><h3>Before: normalized families only</h3>
+<p style="margin:0">To be a density, a model must integrate to 1. Autoregressive models and flows buy that with structural constraints; mixtures and Gaussians buy it with simplicity. Either way, the shape of the network is dictated by normalization.</p></div>
+<div class="box em"><h3>The energy-based answer</h3>
+<p style="margin:0">Let any network output a scalar energy and define the density implicitly through \(e^{-E}\). Compatibility scores, constraints and compositions (adding energies multiplies densities) all become valid models. Normalization is deferred to sampling, which is where the cost reappears.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="method" style="background:var(--card)"><div class="wrap">
+<h2>2. The method, step by step</h2>
+<div class="two">
+<div>
+<h3>Model and the intractable constant</h3>
+<div class="math">\[p_\theta(x)=\frac{e^{-E_\theta(x)}}{Z_\theta},\qquad Z_\theta=\int e^{-E_\theta(x)}\,dx\]</div>
+<h3>The likelihood gradient</h3>
+<p>\(\log Z_\theta\) cannot be computed, but its gradient is an expectation under the model:</p>
+<div class="math">\[\nabla_\theta\log Z_\theta=-\mathbb E_{x\sim p_\theta}\big[\nabla_\theta E_\theta(x)\big]\]</div>
+<div class="math">\[\nabla_\theta\mathcal L_{\text{NLL}}=\mathbb E_{x\sim p_{\text{data}}}\big[\nabla_\theta E_\theta(x)\big]-\mathbb E_{x\sim p_\theta}\big[\nabla_\theta E_\theta(x)\big]\]</div>
+<p>Push the energy of data down and the energy of model samples up. The second term needs samples from the model.</p>
+</div>
+<div>
+<h3>Langevin dynamics</h3>
+<p>The score \(\nabla_x\log p_\theta=-\nabla_xE_\theta\) does not involve \(Z\), so gradient-based MCMC works directly:</p>
+<div class="math">\[x_{k+1}=x_k-\eta\,\nabla_xE_\theta(x_k)+\sqrt{2\eta}\,\xi_k,\qquad\xi_k\sim\mathcal N(0,I)\]</div>
+<p>As \(\eta\to0\) and \(k\to\infty\) this samples \(p_\theta\). In practice chains are short and mix poorly between modes.</p>
+<h3>Annealing</h3>
+<p>Run Langevin on noise-smoothed versions \(p_\sigma=p*\mathcal N(0,\sigma^2I)\) from large to small \(\sigma\), with step \(\eta_\sigma\propto\sigma^2\). Large \(\sigma\) merges the modes, so chains can cross between them; this is how score-based diffusion models sample (Song and Ermon 2019).</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="compare"><div class="wrap">
+<h2>3. How it differs from its alternatives</h2>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Aspect</th><th>EBM</th><th>Score-based diffusion</th><th>Normalizing flow</th></tr></thead>
+<tbody>
+<tr><td>Network outputs</td><td>Scalar energy \(E_\theta(x)\)</td><td>Vector score \(s_\theta(x,\sigma)\) at every noise level</td><td>Invertible map</td></tr>
+<tr><td>Training</td><td>Contrastive, needs MCMC samples each step</td><td>Denoising regression, no sampling</td><td>Exact maximum likelihood</td></tr>
+<tr><td>Density</td><td>Unnormalized</td><td>Only via the ODE</td><td>Normalized, exact</td></tr>
+<tr><td>Sampling</td><td>Tens to hundreds of Langevin steps</td><td>Annealed Langevin or reverse SDE/ODE</td><td>One pass</td></tr>
+<tr><td>Composition</td><td>Add energies: \(p_1p_2\) up to \(Z\)</td><td>Add scores (approximately)</td><td>Not directly</td></tr>
+</tbody></table></div>
+<div class="box pk"><b>Precise relation.</b> A score model is an EBM without \(Z\): \(s_\theta=-\nabla_xE_\theta\). Denoising score matching fits that gradient by regression at every noise level, so diffusion keeps the energy view (Langevin, composition) while removing the two hard parts of EBMs: MCMC during training and mixing between modes during sampling.</div>
+</div></section>
+
+<section class="band" id="train" style="background:var(--card)"><div class="wrap">
+<h2>4. Training: push data down, push samples up</h2>
+<p>A 1-D energy \(E_\theta(x)=0.05x^2+\sum_k\theta_k\exp\!\big(-(x-c_k)^2/0.32\big)\) is trained by the gradient above. The model expectation comes either from exact numerical integration (possible only in 1-D) or from 20-step Langevin chains started from noise, as in practice. The NLL readout always uses the exact \(Z\).</p>
+<div class="ctl" role="group" aria-label="Negative samples" style="margin:0 0 10px"><button data-n="exact" aria-pressed="true">Model expectation: exact</button><button data-n="short">Model expectation: short-run Langevin</button></div>
+<div class="ctl" style="margin:0 0 14px"><button id="b2">Train</button><button id="b2r">Reset</button></div>
+<div class="fig wide" id="f2"><canvas id="c2" aria-label="Data histogram, model density and energy"></canvas></div>
+<div class="read"><span>Iteration <b id="r2a">0</b></span><span>Exact NLL <b id="r2b"></b></span><span>Data entropy <b id="r2c"></b></span></div>
+<p class="mut" id="cap2" style="margin-top:10px"></p>
+</div></section>
+
+<section class="band" id="code"><div class="wrap">
+<h2>5. Minimal training and sampling code</h2>
+<div class="code"><button class="cp">Copy</button><pre><code>import math, torch
+
+def langevin(E, x, steps=20, eta=1e-2):
+    for _ in range(steps):
+        x = x.detach().requires_grad_(True)
+        g, = torch.autograd.grad(E(x).sum(), x)
+        x = x - eta * g + math.sqrt(2 * eta) * torch.randn_like(x)
+    return x.detach()
+
+def ebm_step(E, x, opt, alpha=0.1):
+    neg = langevin(E, torch.randn_like(x))            # short-run negatives
+    e_pos, e_neg = E(x), E(neg)
+    loss = e_pos.mean() - e_neg.mean()                # data down, samples up
+    loss = loss + alpha * (e_pos ** 2 + e_neg ** 2).mean()   # keeps energies bounded
+    opt.zero_grad(); loss.backward(); opt.step()
+
+# implicit policy (IBC-style): pick the lowest-energy action for an observation
+@torch.no_grad()
+def act(E, obs, n=1024, lo=-1.0, hi=1.0):
+    a = torch.rand(n, act_dim) * (hi - lo) + lo        # uniform candidates
+    e = E(obs.expand(n, -1), a)
+    return a[e.argmin()]</code></pre></div>
+<p>IBC refines the candidates with a few rounds of resampling or Langevin before taking the argmin; the uniform sampling here is the simplest version.</p>
+</div></section>
+
+<section class="band" id="robotics" style="background:var(--card)"><div class="wrap">
+<h2>6. For robotics</h2>
+<p><a href="https://arxiv.org/abs/2109.00137">Implicit Behavioral Cloning</a> (Florence et al. 2021) models \(\pi(a\mid o)\propto e^{-E_\theta(o,a)}\) and acts by minimizing the energy over actions. Implicit models represent discontinuous, multi-valued action maps that an explicit regressor smooths over. The costs are the ones in this note: sampling-based inference at every control step and an unstable contrastive objective, which is a large part of why diffusion policies, the score-based relative, replaced them.</p>
+<p>Energies also appear as costs: a learned energy over trajectories can be added to task costs in trajectory optimization, and adding energies composes constraints.</p>
+</div></section>
+
+<section class="band cheat" id="cheat"><div class="wrap">
+<h2>7. Quick notes</h2>
+<div class="two">
+<div class="box"><h3>The four lines</h3>
+<div class="math">\[p_\theta(x)=e^{-E_\theta(x)}/Z_\theta\]</div>
+<div class="math">\[\nabla_\theta\log Z_\theta=-\mathbb E_{p_\theta}\nabla_\theta E_\theta\]</div>
+<div class="math">\[\nabla_\theta\mathcal L=\mathbb E_{\text{data}}\nabla_\theta E-\mathbb E_{p_\theta}\nabla_\theta E\]</div>
+<div class="math" style="margin:0">\[x\leftarrow x-\eta\nabla_xE+\sqrt{2\eta}\,\xi\]</div>
+</div>
+<div class="box"><h3>The ideas in one breath</h3>
+<p>Any scalar network defines a density once you exponentiate and normalize, but the normalizer is intractable. Its gradient is a model expectation, so training contrasts data with MCMC samples. Langevin needs only the energy's gradient, yet mixes slowly between modes; annealing over noise levels fixes the mixing, and learning those noisy gradients directly by regression is exactly score-based diffusion.</p>
+<h3>Further reading</h3>
+<p><a href="http://yann.lecun.com/exdb/publis/pdf/lecun-06.pdf">LeCun et al., A tutorial on energy-based learning</a> · <a href="https://arxiv.org/abs/1903.08689">Du and Mordatch, Implicit generation with EBMs</a> · <a href="https://arxiv.org/abs/1904.09770">Nijkamp et al., Short-run MCMC</a> · <a href="https://arxiv.org/abs/1907.05600">Song and Ermon, Annealed Langevin</a> · <a href="https://arxiv.org/abs/2101.03288">Song and Kingma, How to train your EBM</a> · <a href="https://arxiv.org/abs/2109.00137">Florence et al., Implicit BC</a></p>
+<h3>Series</h3>
+<div class="series"><a href="/notes/generative-modeling-math/">What they all solve</a><a href="/notes/generative-models-compared/">Compared</a><a href="/notes/autoregressive-models/">AR</a><a href="/notes/variational-autoencoders/">VAE</a><a href="/notes/generative-adversarial-networks/">GAN</a><a href="/notes/normalizing-flows/">Flows</a><a href="/notes/diffusion-models/">Diffusion</a><a href="/notes/flow-matching/">Flow matching</a><a href="/notes/consistency-models/">Consistency</a></div>
+</div>
+</div>
+</div></section>
+
+<style>.mech button{font-weight:700}</style>
+<script>
+{
+const $=id=>document.getElementById(id);
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const gauss=()=>{const u=rnd()||1e-9,v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color='var('+n+')';return getComputedStyle(probe).color||'#000'};
+function fit(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,c=cv.getContext('2d');cv.width=Math.max(1,r.width*d);cv.height=Math.max(1,r.height*d);c.setTransform(d,0,0,d,0,0);return{c,w:r.width,h:r.height}}
+function dot(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+function poly(c,xs,ys,col,lw,dash){c.strokeStyle=col;c.lineWidth=lw||2;c.setLineDash(dash||[]);c.beginPath();for(let i=0;i<xs.length;i++)i?c.lineTo(xs[i],ys[i]):c.moveTo(xs[i],ys[i]);c.stroke();c.setLineDash([])}
+function label(c,t,x,y,col,size,weight){c.fillStyle=col;c.font=(weight||500)+' '+(size||13)+'px "Schibsted Grotesk",sans-serif';c.fillText(t,x,y)}
+const PINK='#e0567d',reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const npdf=(x,m,s)=>Math.exp(-((x-m)**2)/(2*s*s))/(s*Math.sqrt(2*Math.PI));
+function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+.3275911*x),y=1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return s*y}
+const Phi=x=>.5*(1+erf(x/Math.SQRT2)),phi=x=>Math.exp(-x*x/2)/Math.sqrt(2*Math.PI);
+const DRAW=[];function watch(el,f){DRAW.push(f);new ResizeObserver(()=>f()).observe(el)}
+function seg(sel,cb){const bs=document.querySelectorAll(sel);bs.forEach(b=>b.addEventListener('click',()=>{bs.forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b)}))}
+
+/* viewer 1: plain vs annealed Langevin on an 8-mode mixture (exact scores of the smoothed densities) */
+const H=.3,C=[];for(let k=0;k<8;k++){const a=k*Math.PI/4;C.push([2.6*Math.cos(a),2.6*Math.sin(a)])}
+function score(x,y,sig){const V=H*H+sig*sig;let m=-1e30;const L=C.map(c=>{const l=-((x-c[0])**2+(y-c[1])**2)/(2*V);if(l>m)m=l;return l});let Z=0,sx=0,sy=0;L.forEach((l,i)=>{const w=Math.exp(l-m);Z+=w;sx-=w*(x-C[i][0])/V;sy-=w*(y-C[i][1])/V});return[sx/Z,sy/Z]}
+const NP=300,NS=300,LEV=Array.from({length:10},(_,i)=>2.5*Math.pow(.05/2.5,i/9));
+let samp='plain',init='noise',eta=.01,k1=0,play=false,P=[];
+function reset1(){seed=11;P=Array.from({length:NP},()=>init==='noise'?[gauss()*1.5,gauss()*1.5]:[C[0][0]+H*gauss(),C[0][1]+H*gauss()]);k1=0;stats1()}
+function step1(){if(k1>=NS)return;if(samp==='plain'){P.forEach(p=>{const s=score(p[0],p[1],0);p[0]+=eta*s[0]+Math.sqrt(2*eta)*gauss();p[1]+=eta*s[1]+Math.sqrt(2*eta)*gauss()})}
+else{const sg=LEV[Math.min(9,Math.floor(k1/30))],e=.1*sg*sg*(H*H)/(H*H);P.forEach(p=>{const s=score(p[0],p[1],sg);p[0]+=e*s[0]+Math.sqrt(2*e)*gauss();p[1]+=e*s[1]+Math.sqrt(2*e)*gauss()})}k1++}
+function stats1(){const cnt=new Array(8).fill(0);P.forEach(p=>{let b=1e9,j=0;C.forEach((c,i)=>{const d=Math.hypot(p[0]-c[0],p[1]-c[1]);if(d<b){b=d;j=i}});if(b<1)cnt[j]++});
+const hit=cnt.filter(n=>n>=.03*NP).length,mx=Math.max(...cnt),mn=Math.min(...cnt);$('r1a').textContent=k1;$('r1b').textContent=hit+' / 8';$('r1c').textContent=(mx/NP*100).toFixed(0)+'% / '+(mn/NP*100).toFixed(0)+'%';$('s1ev').textContent=eta.toFixed(3);
+const lvl=samp==='ann'?' Current noise level σ = '+LEV[Math.min(9,Math.floor(Math.max(0,k1-1)/30))].toFixed(2)+'.':'';
+$('cap1').textContent=(samp==='plain'?(init==='mode'?'Plain Langevin from a single mode: the gradient points back into the nearest basin and the noise rarely carries a chain across the low-density gap. '+(mx/NP*100).toFixed(0)+'% of the chains are still in the starting mode after '+k1+' steps; the far side of the ring is effectively unreachable.':'Plain Langevin from broad noise: each particle falls into whichever basin is closest. Mode shares depend on the starting distribution, not on the model.'):(init==='mode'?'Annealed Langevin from a single mode: at large σ the smoothed density has one broad bump, so particles spread out; as σ shrinks they settle into all eight modes.':'Annealed Langevin: coarse-to-fine noise levels, step size proportional to σ². This is the sampler of score-based models.'))+lvl;draw1()}
+const HEAT=[];{const N=64;for(let i=0;i<N;i++)for(let j=0;j<N;j++){const x=-4.5+(i+.5)*9/N,y=-4.5+(j+.5)*9/N;let p=0;C.forEach(c=>p+=Math.exp(-((x-c[0])**2+(y-c[1])**2)/(2*H*H)));HEAT.push(p)}}
+function draw1(){const {c,w,h}=fit($('c1')),S=Math.min(w,h),X=v=>w/2+v/4.5*S/2,Y=v=>h/2-v/4.5*S/2,em=css('--em'),ink=css('--ink');const N=64,mx=Math.max(...HEAT);
+c.fillStyle=em;for(let i=0;i<N;i++)for(let j=0;j<N;j++){c.globalAlpha=Math.min(.7,HEAT[i*N+j]/mx*.7);c.fillRect(X(-4.5+i*9/N),Y(-4.5+(j+1)*9/N),S/N+.6,S/N+.6)}c.globalAlpha=1;
+P.forEach(p=>dot(c,X(p[0]),Y(p[1]),2.3,ink));label(c,'step '+k1,10,20,css('--mut'),14,600)}
+function tick(){if(!play)return;for(let r=0;r<2;r++)step1();stats1();if(k1>=NS){play=false;$('p1').textContent='Play';return}requestAnimationFrame(tick)}
+$('p1').addEventListener('click',()=>{if(reduce){while(k1<NS)step1();stats1();return}if(k1>=NS)reset1();play=!play;$('p1').textContent=play?'Pause':'Play';tick()});
+seg('[data-s]',b=>{samp=b.dataset.s;play=false;$('p1').textContent='Play';reset1()});
+seg('[data-i]',b=>{init=b.dataset.i;play=false;$('p1').textContent='Play';reset1()});
+$('s1e').addEventListener('input',e=>{eta=+e.target.value;stats1()});
+watch($('f1'),draw1);reset1();
+
+/* viewer 2: 1-D EBM trained with exact or short-run-Langevin negatives */
+const WD=[.4,.6],MD=[-1.6,1.5],SDv=[.45,.5],DATA=Array.from({length:400},()=>rnd()<WD[0]?MD[0]+SDv[0]*gauss():MD[1]+SDv[1]*gauss());
+const pd=v=>WD[0]*npdf(v,MD[0],SDv[0])+WD[1]*npdf(v,MD[1],SDv[1]);let HD=0;for(let v=-6;v<6;v+=.01){const p=pd(v);if(p>1e-300)HD-=p*Math.log(p)*.01}
+const KC=17,CK=Array.from({length:KC},(_,k)=>-4+8*k/(KC-1)),BW2=.32,feat=v=>CK.map(c=>Math.exp(-((v-c)**2)/BW2));
+const XG=Array.from({length:400},(_,i)=>-6+12*i/399),DXG=12/399,FG=XG.map(feat),FD=DATA.map(feat);
+let TH=new Array(KC).fill(0),mode='exact',itr=0,tr=false,NEG=[];
+const E=v=>.05*v*v+feat(v).reduce((a,f,k)=>a+TH[k]*f,0),dE=v=>.1*v+CK.reduce((a,c,k)=>a+TH[k]*Math.exp(-((v-c)**2)/BW2)*(-2*(v-c)/BW2),0);
+function dens(){const e=XG.map(E),m=Math.min(...e),u=e.map(v=>Math.exp(-(v-m)));const Z=u.reduce((a,b)=>a+b,0)*DXG;return{q:u.map(v=>v/Z),logZ:Math.log(Z)-m}}
+function train2(){const md=new Array(KC).fill(0);FD.forEach(f=>f.forEach((v,k)=>md[k]+=v/FD.length));let mm=new Array(KC).fill(0);
+if(mode==='exact'){const {q}=dens();FG.forEach((f,i)=>f.forEach((v,k)=>mm[k]+=v*q[i]*DXG))}
+else{NEG=Array.from({length:200},()=>{let x=2*gauss();for(let s=0;s<20;s++)x+=-.05*dE(x)+Math.sqrt(.1)*gauss();return x});NEG.forEach(x=>feat(x).forEach((v,k)=>mm[k]+=v/NEG.length))}
+for(let k=0;k<KC;k++)TH[k]-=1.5*(md[k]-mm[k]);itr++}
+function stats2(){const {q,logZ}=dens();let nll=0;DATA.forEach(v=>nll+=E(v));nll=nll/DATA.length+logZ;$('r2a').textContent=itr;$('r2b').textContent=nll.toFixed(3);$('r2c').textContent=HD.toFixed(3);
+$('cap2').textContent=itr===0?'Untrained: the energy is just 0.05x², a broad Gaussian. Press Train.':mode==='exact'?'With exact model expectations, this is plain maximum likelihood: the NLL falls towards the data entropy. Only possible here because Z can be integrated in 1-D.':'With 20-step Langevin negatives started from noise, the chains never reach the model distribution, so the gradient is biased. Training still drives the short-run samples (pink ticks) to match the data on the features the energy uses, which is what makes short-run MCMC a usable sampler (Nijkamp et al. 2019). But the density e^(−E)/Z itself can be far from the data: compare its exact NLL with the exact run.';draw2(q)}
+function draw2(qq){const q=qq||dens().q,{c,w,h}=fit($('c2')),ink=css('--ink'),em=css('--em'),line=css('--line'),X=v=>(v+4.5)/9*w,base=h-26;
+const bins=new Array(45).fill(0);DATA.forEach(v=>{const b=Math.floor((v+4.5)/9*45);if(b>=0&&b<45)bins[b]++});const bw=9/45,dn=bins.map(n=>n/DATA.length/bw),mx=Math.max(...dn,...q)*1.1,Y=v=>base-v/mx*(base-14);
+c.globalAlpha=.35;c.fillStyle=em;bins.forEach((n,b)=>c.fillRect(X(-4.5+b*bw)+1,Y(dn[b]),w/45-2,base-Y(dn[b])));c.globalAlpha=1;
+c.strokeStyle=line;c.beginPath();c.moveTo(0,base);c.lineTo(w,base);c.stroke();
+const e=XG.map(E),em2=Math.min(...e),eM=em2+6,YE=v=>14+(Math.min(v,eM)-em2)/6*(base-28);poly(c,XG.map(X),e.map(YE),PINK,1.6,[5,4]);
+poly(c,XG.map(X),q.map(Y),ink,2.4);label(c,'energy E(x) (dashed, low = likely)',8,16,PINK,12,600);label(c,'p(x) = e^(−E)/Z',8,34,ink,12,600);
+if(mode==='short'){c.strokeStyle=PINK;c.lineWidth=1.2;NEG.forEach(v=>{c.beginPath();c.moveTo(X(v),h-18);c.lineTo(X(v),h-6);c.stroke()})}}
+function loop2(){if(!tr)return;for(let r=0;r<3;r++)train2();stats2();if(itr>=600){tr=false;$('b2').textContent='Train';return}requestAnimationFrame(loop2)}
+$('b2').addEventListener('click',()=>{if(reduce){for(let r=0;r<400;r++)train2();stats2();return}tr=!tr;$('b2').textContent=tr?'Pause':'Train';loop2()});
+const reset2=()=>{tr=false;$('b2').textContent='Train';TH=new Array(KC).fill(0);itr=0;NEG=[];stats2()};
+$('b2r').addEventListener('click',reset2);seg('[data-n]',b=>{mode=b.dataset.n;reset2()});
+watch($('f2'),()=>draw2());reset2();
+
+document.querySelectorAll('.cp').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.nextElementSibling.textContent);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',1600)}));
+const redrawAll=()=>DRAW.forEach(f=>f());
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redrawAll);
+new MutationObserver(redrawAll).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+</body>
+</html>

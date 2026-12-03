@@ -306,6 +306,8 @@ def consistency_loss(f, f_ema, x, dt=0.02):  # consistency training, no teacher
 <p>Every family learns noise-to-data, but pays in a different currency. AR and flows get exact likelihoods by constraining the factorization or the architecture. VAEs bound the likelihood, GANs drop it for an adversary, and EBMs leave it unnormalized and pay with MCMC. Diffusion and flow matching turn generation into stable regression on a path, paying with many sampling steps, and consistency models buy those steps back by learning the flow map. Forward-KL training covers modes; adversarial training may drop them.</p>
 <h3>Further reading</h3>
 <p style="margin:0"><a href="https://arxiv.org/abs/2103.04922">Bond-Taylor et al., Comparative review</a> · <a href="https://arxiv.org/abs/1312.6114">Kingma and Welling, VAE</a> · <a href="https://arxiv.org/abs/1406.2661">Goodfellow et al., GAN</a> · <a href="https://arxiv.org/abs/1912.02762">Papamakarios et al., Normalizing flows</a> · <a href="https://arxiv.org/abs/2011.13456">Song et al., Score SDEs</a> · <a href="https://arxiv.org/abs/2303.01469">Song et al., Consistency models</a></p>
+<h3>Series</h3>
+<p style="margin:0"><a href="/notes/generative-modeling-math/">What they all solve</a> · <a href="/notes/autoregressive-models/">Autoregressive</a> · <a href="/notes/variational-autoencoders/">VAE</a> · <a href="/notes/generative-adversarial-networks/">GAN</a> · <a href="/notes/normalizing-flows/">Normalizing flows</a> · <a href="/notes/energy-based-models/">EBM</a> · <a href="/notes/diffusion-models/">Diffusion</a> · <a href="/notes/flow-matching/">Flow matching</a> · <a href="/notes/consistency-models/">Consistency</a></p>
 </div>
 </div>
 </div></section>
