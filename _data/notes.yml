@@ -4,6 +4,13 @@
   id: generative-modeling
   description: Learning to sample from data distributions.
   notes:
+    - title: Generative models compared
+      url: /notes/generative-models-compared/
+      summary: >-
+        Eight families (AR, VAE, GAN, flows, EBM, diffusion, flow matching, consistency) in one notation and one table.
+      viewers: Five sampling mechanisms on one mixture · forward vs. reverse KL vs. JS fits · 1-D spline flow with exact likelihood
+      tags: [VAE, GAN, normalizing flows, EBM, diffusion, comparison]
+      updated: 2026-12-03
     - title: Flow matching
       url: /notes/flow-matching/
       summary: Regress a velocity field that carries noise to data.
