@@ -7,29 +7,6 @@ nav: true
 nav_order: 4
 ---
 
-{% assign note_count = 0 %}
-{% assign viewer_count = 0 %}
-{% assign last_updated = nil %}
-{% for section in site.data.notes %}
-{% for note in section.notes %}
-    {% assign note_count = note_count | plus: 1 %}
-    {% if note.viewers %}
-      {% assign v = note.viewers | split: ' · ' %}
-      {% assign viewer_count = viewer_count | plus: v.size %}
-    {% endif %}
-    {% if note.updated %}
-      {% assign u = note.updated | date: '%Y-%m-%d' %}
-      {% if last_updated == nil or u > last_updated %}{% assign last_updated = u %}{% endif %}
-    {% endif %}
-{% endfor %}
-{% endfor %}
-
-<p class="notes-stats">
-  <span><strong>{{ note_count }}</strong> {% if note_count == 1 %}note{% else %}notes{% endif %}</span>
-  <span><strong>{{ viewer_count }}</strong> interactive viewers</span>
-  {% if last_updated %}<span>Updated {{ last_updated | date: '%b %-d, %Y' }}</span>{% endif %}
-</p>
-
 <div class="notes-toolbar">
   <nav class="notes-toc" aria-label="Topics">
     {% for section in site.data.notes %}
@@ -41,7 +18,7 @@ nav_order: 4
   <label class="notes-search" hidden>
     <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
     <span class="sr-only">Filter notes</span>
-    <input type="search" placeholder="Filter by title, tag or viewer" autocomplete="off" spellcheck="false">
+    <input type="search" placeholder="Filter notes" autocomplete="off" spellcheck="false">
   </label>
 </div>
 
@@ -57,32 +34,22 @@ nav_order: 4
 
     <div class="notes-grid">
       {% for note in section.notes %}
-        {% if note.viewers %}{% assign viewers = note.viewers | split: ' · ' %}{% else %}{% assign viewers = '' | split: '' %}{% endif %}
         {% assign tag_text = note.tags | join: ' ' %}
         <a
           class="notes-card"
           href="{{ note.url | relative_url }}"
           data-search="{{ note.title | append: ' ' | append: note.summary | append: ' ' | append: note.viewers | append: ' ' | append: tag_text | downcase | escape }}"
         >
-          <div class="notes-card-top">
-            {% if note.updated %}
-              <time class="notes-date" datetime="{{ note.updated | date: '%Y-%m-%d' }}">{{ note.updated | date: '%b %-d, %Y' }}</time>
-            {% endif %}
-          </div>
           <h3 class="notes-card-title">
             {{ note.title }} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
           </h3>
           <p class="notes-card-summary">{{ note.summary }}</p>
-          {% if viewers.size > 0 %}
-            <ul class="notes-viewers" aria-label="Interactive viewers">
-              {% for v in viewers %}<li>{{ v | strip }}</li>{% endfor %}
-            </ul>
-          {% endif %}
-          {% if note.tags %}
-            <p class="notes-tags">
-              {% for tag in note.tags %}<span>{{ tag }}</span>{% endfor %}
-            </p>
-          {% endif %}
+          <div class="notes-card-foot">
+            <p class="notes-tags">{% for tag in note.tags %}<span>{{ tag }}</span>{% endfor %}</p>
+            {% if note.updated %}
+              <time class="notes-date" datetime="{{ note.updated | date: '%Y-%m-%d' }}">{{ note.updated | date: '%b %-d, %Y' }}</time>
+            {% endif %}
+          </div>
         </a>
       {% endfor %}
     </div>
