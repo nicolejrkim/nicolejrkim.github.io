@@ -28,7 +28,7 @@ input[type=range]{accent-color:var(--em);width:100%;min-height:44px}
 .hero .fig{aspect-ratio:1/1;min-height:300px}
 .tag{display:inline-block;background:var(--pk);color:var(--pki);font-weight:700;font-size:14px;padding:4px 12px;border-radius:6px;margin-bottom:14px}
 .back{display:inline-block;color:var(--mut);text-decoration:none;font-size:15px;margin-bottom:12px}
-.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.ctl .grow{flex:1 1 200px;display:flex;gap:10px;align-items:center}.ctl label{white-space:nowrap}.ctl b{font-variant-numeric:tabular-nums;min-width:3ch}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.ctl .grow{flex:1 1 220px;display:flex;gap:10px;align-items:center}.ctl label{white-space:nowrap;flex:none}.ctl .grow input{flex:1 1 auto;width:auto;min-width:60px}.mech button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:6px 14px;text-align:left;line-height:1.25;font-weight:700}.mech small{font-size:12.5px;font-weight:400;opacity:.8}.ctl b{font-variant-numeric:tabular-nums;min-width:3ch}
 .key{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut);margin-top:10px}.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
 .read{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;margin-top:10px}.read b{font-variant-numeric:tabular-nums}
 .howto{margin:0 0 14px;padding-left:1.3em;font-size:15.5px;max-width:60ch}.howto li{margin-bottom:6px}
@@ -223,7 +223,7 @@ function divs(m,s){let js=0,w=0,a=0;for(let i=0;i<NG;i++){const p=P[i],q=npdf(XS
 let CURV=[];
 function comp1(){CURV=[];for(let m=-5;m<=5.001;m+=.1)CURV.push([m,...divs(m,gs)]);draw1()}
 function draw1(){if(!CURV.length)return;const {c,w,h}=fit($('c1')),ink=css('--ink'),em=css('--em'),mut=css('--mut'),line=css('--line');
-const X=x=>(x+6)/12*w,top=h*.56,Q=XS.map(x=>npdf(x,gm,gs)),mx=Math.max(...P,...Q)*1.1,Y=v=>top-6-v/mx*(top-24),YD=v=>top-6-v*(top-24);
+const X=x=>(x+5)/10*(w-20)+10,top=h*.56,Q=XS.map(x=>npdf(x,gm,gs)),mx=Math.max(...P,...Q)*1.1,Y=v=>top-6-v/mx*(top-24),YD=v=>top-6-v*(top-24);
 c.strokeStyle=line;c.beginPath();c.moveTo(0,top-6);c.lineTo(w,top-6);c.stroke();
 c.globalAlpha=.3;c.fillStyle=em;c.beginPath();c.moveTo(X(XL),Y(0));XS.forEach((x,i)=>c.lineTo(X(x),Y(P[i])));c.lineTo(X(XR),Y(0));c.fill();c.globalAlpha=1;
 poly(c,XS.map(X),P.map(Y),em,2);poly(c,XS.map(X),Q.map(Y),ink,2.2);

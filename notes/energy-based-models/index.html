@@ -28,7 +28,7 @@ input[type=range]{accent-color:var(--em);width:100%;min-height:44px}
 .hero .fig{aspect-ratio:1/1;min-height:300px}
 .tag{display:inline-block;background:var(--pk);color:var(--pki);font-weight:700;font-size:14px;padding:4px 12px;border-radius:6px;margin-bottom:14px}
 .back{display:inline-block;color:var(--mut);text-decoration:none;font-size:15px;margin-bottom:12px}
-.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.ctl .grow{flex:1 1 200px;display:flex;gap:10px;align-items:center}.ctl label{white-space:nowrap}.ctl b{font-variant-numeric:tabular-nums;min-width:3ch}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.ctl .grow{flex:1 1 220px;display:flex;gap:10px;align-items:center}.ctl label{white-space:nowrap;flex:none}.ctl .grow input{flex:1 1 auto;width:auto;min-width:60px}.mech button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:6px 14px;text-align:left;line-height:1.25;font-weight:700}.mech small{font-size:12.5px;font-weight:400;opacity:.8}.ctl b{font-variant-numeric:tabular-nums;min-width:3ch}
 .key{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut);margin-top:10px}.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
 .read{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;margin-top:10px}.read b{font-variant-numeric:tabular-nums}
 .howto{margin:0 0 14px;padding-left:1.3em;font-size:15.5px;max-width:60ch}.howto li{margin-bottom:6px}
@@ -74,7 +74,7 @@ table{border-collapse:collapse;width:100%;margin:8px 0 24px}th,td{text-align:lef
 <div class="fig" id="f1"><canvas id="c1" aria-label="Langevin particles on an energy landscape"></canvas></div>
 <div class="ctl mech" role="group" aria-label="Sampler"><button data-s="plain" aria-pressed="true">Plain Langevin</button><button data-s="ann">Annealed Langevin</button></div>
 <div class="ctl" role="group" aria-label="Initialization"><button data-i="noise" aria-pressed="true">Start: Gaussian noise</button><button data-i="mode">Start: all at one mode</button></div>
-<div class="ctl"><button id="p1">Play</button><div class="grow"><label for="s1e">step size η</label><input type="range" id="s1e" min="0.002" max="0.04" step="0.001" value="0.01"><b id="s1ev"></b></div></div>
+<div class="ctl"><button id="p1">Play</button><div class="grow"><label for="s1e">step size η (plain)</label><input type="range" id="s1e" min="0.002" max="0.04" step="0.001" value="0.01"><b id="s1ev"></b></div></div>
 <div class="read"><span>Step <b id="r1a">0</b> / 300</span><span>Modes reached <b id="r1b"></b></span><span>Largest / smallest mode share <b id="r1c"></b></span></div>
 </div>
 </div></header>
@@ -250,7 +250,7 @@ function draw2(qq){const q=qq||dens().q,{c,w,h}=fit($('c2')),ink=css('--ink'),em
 const bins=new Array(45).fill(0);DATA.forEach(v=>{const b=Math.floor((v+4.5)/9*45);if(b>=0&&b<45)bins[b]++});const bw=9/45,dn=bins.map(n=>n/DATA.length/bw),mx=Math.max(...dn,...q)*1.1,Y=v=>base-v/mx*(base-14);
 c.globalAlpha=.35;c.fillStyle=em;bins.forEach((n,b)=>c.fillRect(X(-4.5+b*bw)+1,Y(dn[b]),w/45-2,base-Y(dn[b])));c.globalAlpha=1;
 c.strokeStyle=line;c.beginPath();c.moveTo(0,base);c.lineTo(w,base);c.stroke();
-const e=XG.map(E),em2=Math.min(...e),eM=em2+6,YE=v=>14+(Math.min(v,eM)-em2)/6*(base-28);poly(c,XG.map(X),e.map(YE),PINK,1.6,[5,4]);
+const e=XG.map(E),em2=Math.min(...e),eM=em2+6,YE=v=>base-14-(Math.min(v,eM)-em2)/6*(base-28);poly(c,XG.map(X),e.map(YE),PINK,1.6,[5,4]);
 poly(c,XG.map(X),q.map(Y),ink,2.4);label(c,'energy E(x) (dashed, low = likely)',8,16,PINK,12,600);label(c,'p(x) = e^(−E)/Z',8,34,ink,12,600);
 if(mode==='short'){c.strokeStyle=PINK;c.lineWidth=1.2;NEG.forEach(v=>{c.beginPath();c.moveTo(X(v),h-18);c.lineTo(X(v),h-6);c.stroke()})}}
 function loop2(){if(!tr)return;for(let r=0;r<3;r++)train2();stats2();if(itr>=600){tr=false;$('b2').textContent='Train';return}requestAnimationFrame(loop2)}

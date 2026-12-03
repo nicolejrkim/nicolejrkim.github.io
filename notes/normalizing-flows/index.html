@@ -28,7 +28,7 @@ input[type=range]{accent-color:var(--em);width:100%;min-height:44px}
 .hero .fig{aspect-ratio:1/1;min-height:300px}
 .tag{display:inline-block;background:var(--pk);color:var(--pki);font-weight:700;font-size:14px;padding:4px 12px;border-radius:6px;margin-bottom:14px}
 .back{display:inline-block;color:var(--mut);text-decoration:none;font-size:15px;margin-bottom:12px}
-.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.ctl .grow{flex:1 1 200px;display:flex;gap:10px;align-items:center}.ctl label{white-space:nowrap}.ctl b{font-variant-numeric:tabular-nums;min-width:3ch}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.ctl .grow{flex:1 1 220px;display:flex;gap:10px;align-items:center}.ctl label{white-space:nowrap;flex:none}.ctl .grow input{flex:1 1 auto;width:auto;min-width:60px}.mech button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:6px 14px;text-align:left;line-height:1.25;font-weight:700}.mech small{font-size:12.5px;font-weight:400;opacity:.8}.ctl b{font-variant-numeric:tabular-nums;min-width:3ch}
 .key{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut);margin-top:10px}.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
 .read{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;margin-top:10px}.read b{font-variant-numeric:tabular-nums}
 .howto{margin:0 0 14px;padding-left:1.3em;font-size:15.5px;max-width:60ch}.howto li{margin-bottom:6px}
@@ -72,9 +72,9 @@ table{border-collapse:collapse;width:100%;margin:8px 0 24px}th,td{text-align:lef
 </div>
 <div>
 <div class="fig" id="f1"><canvas id="c1" aria-label="Gaussian warped by coupling layers with exact density"></canvas></div>
-<div class="ctl"><div class="grow"><label for="s1l">layers applied</label><input type="range" id="s1l" min="0" max="6" step="1" value="4"><b id="s1lv"></b></div></div>
-<div class="ctl"><div class="grow"><label for="s1a">scale strength</label><input type="range" id="s1a" min="0" max="1.2" step="0.02" value="0.5"><b id="s1av"></b></div>
-<div class="grow"><label for="s1b">shift strength</label><input type="range" id="s1b" min="0" max="2.5" step="0.05" value="1.4"><b id="s1bv"></b></div></div>
+<div class="ctl"><div class="grow"><label for="s1l">layers applied</label><input type="range" id="s1l" min="0" max="6" step="1" value="2"><b id="s1lv"></b></div></div>
+<div class="ctl"><div class="grow"><label for="s1a">scale strength</label><input type="range" id="s1a" min="0" max="1" step="0.02" value="0.3"><b id="s1av"></b></div>
+<div class="grow"><label for="s1b">shift strength</label><input type="range" id="s1b" min="0" max="2" step="0.05" value="1"><b id="s1bv"></b></div></div>
 <div class="read"><span>∫p over the view <b id="r1a"></b></span><span>max |f⁻¹(f(z)) − z| <b id="r1b"></b></span><span>mean log|det| <b id="r1c"></b></span></div>
 </div>
 </div></header>
@@ -228,8 +228,9 @@ const DRAW=[];function watch(el,f){DRAW.push(f);new ResizeObserver(()=>f()).obse
 function seg(sel,cb){const bs=document.querySelectorAll(sel);bs.forEach(b=>b.addEventListener('click',()=>{bs.forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b)}))}
 
 /* viewer 1: 2-D affine coupling layers with exact inverse and density */
-let NL=4,SA=.5,SB=1.4;
-const sF=(u,l)=>SA*Math.tanh(u+.3*l),tF=(u,l)=>SB*Math.sin(1.3*u+l);
+let NL=2,SA=.3,SB=1;
+const LS=[[u=>Math.tanh(u),u=>.45*u*u-.9],[u=>-Math.tanh(.5*u),u=>.5*Math.sin(1.2*u)],[u=>Math.tanh(.5*u),u=>.3*Math.sin(1.5*u)],[u=>0,u=>.3*Math.tanh(u)],[u=>-.5*Math.tanh(u),u=>.2*u],[u=>.3*Math.tanh(u),u=>0]];
+const sF=(u,l)=>SA*LS[l][0](u),tF=(u,l)=>SB*LS[l][1](u);
 function fwd(z){let x=z[0],y=z[1],ld=0;for(let l=0;l<NL;l++){if(l%2===0){const s=sF(x,l);y=y*Math.exp(s)+tF(x,l);ld+=s}else{const s=sF(y,l);x=x*Math.exp(s)+tF(y,l);ld+=s}}return[x,y,ld]}
 function inv(p){let x=p[0],y=p[1],ld=0;for(let l=NL-1;l>=0;l--){if(l%2===0){const s=sF(x,l);y=(y-tF(x,l))*Math.exp(-s);ld-=s}else{const s=sF(y,l);x=(x-tF(y,l))*Math.exp(-s);ld-=s}}return[x,y,ld]}
 const Z1=Array.from({length:220},()=>[gauss(),gauss()]);
@@ -237,11 +238,11 @@ function draw1(){const {c,w,h}=fit($('c1')),S=Math.min(w,h),R=6,X=v=>w/2+v/R*S/2
 const N=72,cell=2*R/N;let mx=0,tot=0;const P=[];
 for(let i=0;i<N;i++)for(let j=0;j<N;j++){const px=-R+(i+.5)*cell,py=-R+(j+.5)*cell,[zx,zy,ld]=inv([px,py]),p=Math.exp(-(zx*zx+zy*zy)/2+ld)/(2*Math.PI);P.push(p);tot+=p*cell*cell;if(p>mx)mx=p}
 c.fillStyle=em;for(let i=0;i<N;i++)for(let j=0;j<N;j++){c.globalAlpha=Math.min(1,P[i*N+j]/mx*.85);c.fillRect(X(-R+i*cell),Y(-R+(j+1)*cell),S/N+.6,S/N+.6)}c.globalAlpha=1;
-c.strokeStyle=mut;c.lineWidth=1;for(let g=-2.5;g<=2.51;g+=.5){for(const dir of [0,1]){c.beginPath();for(let k=0;k<=80;k++){const u=-2.8+5.6*k/80,z=dir?[g,u]:[u,g],q=fwd(z);k?c.lineTo(X(q[0]),Y(q[1])):c.moveTo(X(q[0]),Y(q[1]))}c.stroke()}}
+c.strokeStyle=mut;c.lineWidth=1;for(let g=-2;g<=2.01;g+=.5){for(const dir of [0,1]){c.beginPath();for(let k=0;k<=80;k++){const u=-2.2+4.4*k/80,z=dir?[g,u]:[u,g],q=fwd(z);k?c.lineTo(X(q[0]),Y(q[1])):c.moveTo(X(q[0]),Y(q[1]))}c.stroke()}}
 let err=0,lds=0;Z1.forEach(z=>{const q=fwd(z),r=inv([q[0],q[1]]);err=Math.max(err,Math.hypot(r[0]-z[0],r[1]-z[1]));lds+=q[2];dot(c,X(q[0]),Y(q[1]),2.2,ink)});
 $('r1a').textContent=tot.toFixed(3);$('r1b').textContent=err.toExponential(1);$('r1c').textContent=(lds/Z1.length).toFixed(3);
 $('s1lv').textContent=NL;$('s1av').textContent=SA.toFixed(2);$('s1bv').textContent=SB.toFixed(2);
-$('cap1').textContent=NL===0?'No layers: the identity map, so p(x) is the standard Gaussian and the grid is square.':'After '+NL+' coupling layer'+(NL>1?'s':'')+', the Gaussian is bent into a curved shape. Where the grid cells are stretched, the density thins out by exactly the log-determinant; ∫p stays at 1 (up to mass outside the view) and the inverse is exact to rounding error.'}
+$('cap1').textContent=NL===0?'No layers: the identity map, so p(x) is the standard Gaussian and the grid is square.':'After '+NL+' coupling layer'+(NL>1?'s':'')+', the Gaussian is bent into a crescent; the first layer alone already shifts y by a parabola in x. Where the grid cells are stretched, the density thins out by exactly the log-determinant; ∫p stays at 1 (up to mass outside the view) and the inverse is exact to rounding error.'}
 [['s1l',v=>NL=v],['s1a',v=>SA=v],['s1b',v=>SB=v]].forEach(([id,f])=>$(id).addEventListener('input',e=>{f(+e.target.value);draw1()}));
 watch($('f1'),draw1);
 
@@ -259,7 +260,7 @@ function adam(){const [,G]=lossGrad();it++;const lr=.05,b1=.9,b2=.999;for(let i=
 let L2=0,INT=0;
 function stats2(){L2=lossGrad()[0];INT=0;for(let v=-12;v<12;v+=.01){const [g,gp]=gg(v);INT+=phi(g)*gp*.01}
 $('r2a').textContent=it;$('r2b').textContent=L2.toFixed(3);$('r2c').textContent=INT.toFixed(4);$('r2d').textContent=HD.toFixed(3);
-$('cap2').textContent=it===0?'Untrained: g is nearly the identity, so the model is close to a standard Gaussian. Press Train.':K===0?'With K = 0 the flow is affine: the best it can do is one Gaussian, whatever the training time.':'Every step lowers the exact NLL towards the data entropy (the floor for any model). ∫p stays 1 at every step: the model is always a normalized density, unlike an energy-based model.';draw2()}
+$('cap2').textContent=it===0?'Untrained: g is nearly the identity, so the model is close to a standard Gaussian. Press Train.':K===0?'With K = 0 the flow is affine: the best it can do is one Gaussian, whatever the training time.':'Every step lowers the exact NLL towards the data entropy, the lowest expected NLL any model can reach (on a finite sample it can dip slightly below). ∫p stays 1 at every step: the model is always a normalized density, unlike an energy-based model.';draw2()}
 function draw2(){const {c,w,h}=fit($('c2')),ink=css('--ink'),em=css('--em'),mut=css('--mut'),line=css('--line'),X=v=>(v+4.5)/9*w,base=h-16;
 const bins=new Array(45).fill(0);DATA.forEach(v=>{const b=Math.floor((v+4.5)/9*45);if(b>=0&&b<45)bins[b]++});const bw=9/45,dens=bins.map(n=>n/DATA.length/bw);
 const xs=Array.from({length:300},(_,i)=>-4.5+9*i/299),q=xs.map(v=>{const [g,gp]=gg(v);return phi(g)*gp}),mx=Math.max(...dens,...q)*1.1,Y=v=>base-v/mx*(base-14);
