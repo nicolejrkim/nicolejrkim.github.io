@@ -12,3 +12,11 @@
       viewers: Conditional vs. marginal flow · 1-D paths vs. diffusion · few-step sampling
       tags: [flow matching, diffusion, CNFs]
       updated: 2026-12-03
+    - title: Diffusion models
+      url: /notes/diffusion-models/
+      summary: >-
+        What problem diffusion models solve, the DDPM forward process and noise-prediction loss, the score and SDE view,
+        DDIM sampling, classifier-free guidance, and their use in robot policies and planning.
+      viewers: Forward noising vs. DDPM sampling · exact 1-D marginals with SDE vs. ODE paths · DDPM vs. DDIM step budget · classifier-free guidance
+      tags: [diffusion, DDPM, score matching, DDIM, guidance]
+      updated: 2026-12-03
