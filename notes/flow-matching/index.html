@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flow matching notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, precise study reference — a notebook you return to when lost
+   IDEA: a medicine-box style reference card: labelled compartments, one per concept
+   PICTURE: live particle flow from Gaussian to an eight-cluster ring, large at the top
+   COLOUR and TYPE: white, emerald #00a86b, pale pink #ffd6e0, black; Schibsted Grotesk
+   LAYOUT: hero viewer, section links, then compartments: problem, method, diffusion, code, cheat sheet */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#e9f3ee);--mut:light-dark(#4a5550,#9bb3a8);--em:light-dark(#00a86b,#1fd18f);--emd:light-dark(#007a4d,#5fe3ad);--pk:light-dark(#ffd6e0,#3a1822);--pki:light-dark(#8a1f3d,#ffc2d1);--line:light-dark(#d9e2dd,#1d3329);--card:light-dark(#f4f8f6,#0a1f16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.1;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,34px)}h3{font-size:19px;font-weight:700}
+p{max-width:68ch;margin:0 0 1em}.mut{color:var(--mut)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:340px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere;font-family:"JetBrains Mono",monospace;font-size:.9em}html{scroll-padding-top:72px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button:focus-visible,input:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+input[type=range]{accent-color:var(--em);width:100%;min-height:44px}
+.math{overflow-x:auto;overflow-y:hidden;padding:4px 0;margin:0 0 1em}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'}};</script>
+</head>
+<body>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero .fig{aspect-ratio:1/1;min-height:300px;background:var(--card);border-radius:14px;border:1.5px solid var(--line)}
+.tag{display:inline-block;background:var(--pk);color:var(--pki);font-weight:700;font-size:14px;padding:4px 12px;border-radius:6px;margin-bottom:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.ctl .grow{flex:1 1 180px;display:flex;gap:10px;align-items:center}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut);margin-top:10px}.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="band"><div class="wrap hero">
+<div>
+<a href="/notes/" style="display:inline-block;color:var(--mut);text-decoration:none;font-size:15px;margin-bottom:12px">&larr; Jaeryeong Kim &middot; notes</a><br>
+<span class="tag">Personal study notes</span>
+<h1>Flow matching: learn the velocity that turns noise into data</h1>
+<p>Regress a neural velocity field onto straight-line targets \(x_1-x_0\). Then integrate \(\dot x=v_\theta(x,t)\) from Gaussian noise to get samples. Training never solves an ODE, and sampling is a deterministic flow.</p>
+<p class="mut" id="heroCap"></p>
+</div>
+<div>
+<div class="fig" id="f1"><canvas id="c1" aria-label="Particles moving from a Gaussian to eight clusters"></canvas></div>
+<div class="ctl">
+<button id="m1c" aria-pressed="false">Conditional paths</button>
+<button id="m1m" aria-pressed="true">Marginal flow</button>
+<button id="p1" aria-label="Play">Play</button>
+<div class="grow"><label for="t1">t</label><input type="range" id="t1" min="0" max="1" step="0.01" value="0"><b id="t1v" style="min-width:3ch">0.00</b></div>
+</div>
+<div class="key"><span><i style="background:var(--ink)"></i>Particles x_t</span><span><i style="background:var(--em)"></i>Data p₁</span><span><i style="background:#e0567d"></i>Velocity field</span></div>
+</div>
+</div></header>
+
+<style>
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);border-block:1.5px solid var(--line);background:var(--bg)}
+nav.scroll a{color:var(--ink);text-decoration:none;padding:10px 14px;border-radius:8px;font-weight:500;font-size:15px}nav.scroll a:hover{background:var(--card)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+</style>
+<nav class="scroll" aria-label="Sections"><a href="#problem">1. The problem</a><a href="#method">2. The method</a><a href="#diffusion">3. Versus diffusion</a><a href="#steps">4. Few-step sampling</a><a href="#code">5. Code</a><a href="#cheat">6. Cheat sheet</a></nav>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+.box{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:20px 22px}
+.box.em{background:var(--em);color:#04140d;border-color:var(--em)}.box.em .mut{color:#063b26}
+.box.pk{background:var(--pk);color:var(--pki);border-color:transparent}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="problem"><div class="wrap">
+<h2>1. The problem it solves</h2>
+<p>Generative modeling: you have samples from \(p_{\text{data}}\) and want to draw new ones. A clean route is to learn a map that transports an easy distribution \(p_0=\mathcal N(0,I)\) onto \(p_1=p_{\text{data}}\).</p>
+<div class="two">
+<div class="box"><h3>Before: continuous normalizing flows</h3>
+<p>Define the map as an ODE \(\dot x=v_\theta(x,t)\). It is invertible, gives exact likelihoods and has no architecture constraints.</p>
+<p style="margin:0">Training by maximum likelihood needs the ODE <em>and</em> a divergence integral at every step: \(\log p_1(x_1)=\log p_0(x_0)-\int_0^1\nabla\!\cdot v_\theta\,dt\). This is slow and scales poorly to high dimensions.</p></div>
+<div class="box em"><h3>Flow matching's answer</h3>
+<p>Choose the probability path \(p_t\) yourself, e.g. straight lines from noise to data. Then fit \(v_\theta\) to that path's velocity with plain regression.</p>
+<p style="margin:0" class="mut">You get the deterministic sampling of a CNF at roughly the training cost of denoising score matching (Lipman et al. 2023; Liu et al. 2023; Albergo and Vanden-Eijnden 2023).</p></div>
+</div>
+</div></section>
+
+<section class="band" id="method" style="background:var(--card)"><div class="wrap">
+<h2>2. The method, step by step</h2>
+<div class="two">
+<div>
+<h3>Velocity field and continuity equation</h3>
+<div class="math">\[\frac{dx_t}{dt}=v_\theta(x_t,t),\quad x_0\sim p_0,\qquad \partial_t p_t+\nabla\!\cdot(p_t\,v)=0\]</div>
+<h3>Condition on one pair to make it tractable</h3>
+<p>The marginal field \(u_t(x)\) that generates \(p_t\) is unknown. For a fixed pair \((x_0,x_1)\), the straight path and its velocity are trivial:</p>
+<div class="math">\[x_t=(1-t)\,x_0+t\,x_1,\qquad u_t(x_t\mid x_0,x_1)=x_1-x_0\]</div>
+</div>
+<div>
+<h3>Conditional flow matching loss</h3>
+<div class="math">\[\mathcal L_{\text{CFM}}(\theta)=\mathbb E_{t\sim U[0,1],\,x_0,\,x_1}\big\|v_\theta(x_t,t)-(x_1-x_0)\big\|^2\]</div>
+<p>Key theorem: \(\nabla_\theta\mathcal L_{\text{CFM}}=\nabla_\theta\mathcal L_{\text{FM}}\). The minimizer is therefore the marginal field, i.e. the conditional velocities averaged over every pair that passes through \(x\):</p>
+<div class="math">\[v^*(x,t)=\mathbb E\big[x_1-x_0\mid x_t=x\big]\]</div>
+<h3>Sampling</h3>
+<div class="math">\[x\leftarrow x+\Delta t\,v_\theta(x,t),\qquad t=0,\Delta t,\dots,1-\Delta t\]</div>
+</div>
+</div>
+<div class="box pk" style="margin-top:8px"><b>Why the hero viewer matters.</b> Conditional paths are straight but cross, so no single field can follow them. Averaging them gives a field whose paths curve and never cross. That curvature is why you still need several solver steps, and why rectified flow (reflow) and minibatch OT coupling try to straighten the paths.</div>
+</div></section>
+
+<style>
+table{border-collapse:collapse;width:100%;margin:8px 0 24px}th,td{text-align:left;padding:10px 12px;border-bottom:1.5px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--mut);font-weight:500}td:first-child{font-weight:700}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+#f2{min-height:300px;aspect-ratio:16/9;background:var(--card);border-radius:14px;border:1.5px solid var(--line)}
+</style>
+<section class="band" id="diffusion"><div class="wrap">
+<h2>3. How it differs from diffusion</h2>
+<table class="stack">
+<thead><tr><th>Aspect</th><th>Diffusion (DDPM / score SDE)</th><th>Flow matching</th></tr></thead>
+<tbody>
+<tr><td>Starting point</td><td>A fixed noising SDE you then reverse</td><td>A probability path you choose</td></tr>
+<tr><td>Network predicts</td><td>Noise \(\epsilon\) or score \(\nabla\log p_t\)</td><td>Velocity \(v\)</td></tr>
+<tr><td>Endpoints</td><td>Reaches a Gaussian only approximately (large \(T\))</td><td>Exact at \(t=0\) and \(t=1\)</td></tr>
+<tr><td>Source \(p_0\)</td><td>Must be Gaussian</td><td>Any distribution, or a coupling of \(x_0\) and \(x_1\)</td></tr>
+<tr><td>Conditional paths</td><td>Curved, set by the noise schedule</td><td>Straight under the linear (OT) path</td></tr>
+<tr><td>Sampler</td><td>Reverse SDE or probability-flow ODE, many steps</td><td>ODE, usually fewer steps</td></tr>
+</tbody></table>
+<h3>They are one family when the path is Gaussian</h3>
+<p>For \(x_t=\alpha_t x_1+\sigma_t x_0\) with \(x_0\sim\mathcal N(0,I)\), velocity, noise prediction \(\hat\epsilon=\mathbb E[x_0\mid x_t]\) and score \(s=-\hat\epsilon/\sigma_t\) convert into each other:</p>
+<div class="math">\[v(x,t)=\frac{\dot\alpha_t}{\alpha_t}\,x+\Big(\dot\sigma_t-\frac{\dot\alpha_t\sigma_t}{\alpha_t}\Big)\hat\epsilon(x,t)\]</div>
+<p>Flow matching uses \(\alpha_t=t,\ \sigma_t=1-t\). A variance-preserving diffusion uses, for example, \(\alpha_t=\sin\tfrac{\pi t}{2},\ \sigma_t=\cos\tfrac{\pi t}{2}\). Note that diffusion papers usually run time the other way, with data at \(t=0\). The real differences are the path, the regression target and the loss weighting. The viewer below uses the exact marginal fields for a 1-D dataset, so only the path and sampler differ.</p>
+<div class="seg" role="group" aria-label="Path type">
+<button data-m="fmc" aria-pressed="false">FM conditional</button>
+<button data-m="fmo" aria-pressed="true">FM marginal ODE</button>
+<button data-m="vpo" aria-pressed="false">Diffusion PF-ODE</button>
+<button data-m="vps" aria-pressed="false">Diffusion reverse SDE</button>
+</div>
+<div class="fig" id="f2"><canvas id="c2" aria-label="One-dimensional sample paths over time"></canvas></div>
+<p class="mut" id="cap2" style="margin-top:10px"></p>
+</div></section>
+
+<style>
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.pair .fig{aspect-ratio:1/1;min-height:220px;background:var(--card);border-radius:14px;border:1.5px solid var(--line)}
+.stat{display:flex;justify-content:space-between;gap:8px;margin:8px 2px 0;font-size:15px}.stat b{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:600px){.pair{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="steps" style="background:var(--card)"><div class="wrap">
+<h2>4. Few-step sampling: straighter paths need fewer steps</h2>
+<p>Both panels integrate their exact marginal field with Euler from the same noise. Lower the step count and watch which one degrades first. "Error" is the mean distance from each sample to its nearest data point.</p>
+<div class="ctl" style="margin:0 0 16px"><div class="grow" style="flex-basis:260px"><label for="n3">Euler steps</label><input type="range" id="n3" min="1" max="40" step="1" value="4"><b id="n3v" style="min-width:2ch">4</b></div></div>
+<div class="pair">
+<div><div class="fig"><canvas id="c3a" aria-label="Flow matching samples"></canvas></div><div class="stat"><span>Flow matching (linear path)</span><b id="e3a"></b></div></div>
+<div><div class="fig"><canvas id="c3b" aria-label="Diffusion samples"></canvas></div><div class="stat"><span>Diffusion PF-ODE (VP path)</span><b id="e3b"></b></div></div>
+</div>
+<p class="mut" style="margin-top:14px">At 1 step, both collapse toward the data mean, since \(v(x,0)\) points at \(\mathbb E[x_1]\). Getting good 1–2 step samples needs path straightening (reflow) or distillation, not just a better solver.</p>
+</div></section>
+
+<style>
+.code{position:relative;background:#04140d;color:#d8efe4;border-radius:14px;padding:20px 22px;margin:0 0 20px}
+.code pre{margin:0;font:14px/1.6 "JetBrains Mono",monospace}.code button{position:absolute;top:10px;right:10px;color:#d8efe4;border-color:#3d6b57;min-height:36px;font-size:14px}
+</style>
+<section class="band" id="code"><div class="wrap">
+<h2>5. Minimal training and sampling code</h2>
+<div class="code"><button class="cp">Copy</button><pre><code>import torch
+
+# training: plain regression, no ODE solve
+for x1 in loader:                       # x1: (B, d) data
+    x0 = torch.randn_like(x1)           # noise
+    t  = torch.rand(x1.shape[0], 1)     # t ~ U[0, 1]
+    xt = (1 - t) * x0 + t * x1          # point on the straight path
+    loss = ((model(xt, t) - (x1 - x0)) ** 2).mean()
+    opt.zero_grad(); loss.backward(); opt.step()
+
+# sampling: Euler integration of dx/dt = v(x, t)
+@torch.no_grad()
+def sample(model, n, d, steps=10):
+    x = torch.randn(n, d)
+    for k in range(steps):
+        t = torch.full((n, 1), k / steps)
+        x = x + model(x, t) / steps
+    return x</code></pre></div>
+<p>For a policy, condition everything on the observation: <code>model(xt, t, obs)</code>, where <code>x1</code> is an action chunk. Swapping <code>x0 = torch.randn_like(x1)</code> for another source, such as the previous chunk, is something diffusion's fixed forward process does not allow directly.</p>
+</div></section>
+
+<section class="band" id="cheat" style="background:var(--em);color:#04140d"><div class="wrap">
+<h2>6. Cheat sheet for when you're lost</h2>
+<div class="two">
+<div class="box" style="background:var(--bg);color:var(--ink);border-color:transparent">
+<h3>The four lines</h3>
+<div class="math">\[x_t=(1-t)x_0+t x_1\]</div>
+<div class="math">\[\text{target}=x_1-x_0\]</div>
+<div class="math">\[\mathcal L=\mathbb E\,\|v_\theta(x_t,t)-(x_1-x_0)\|^2\]</div>
+<div class="math" style="margin:0">\[\dot x=v_\theta(x,t),\ x_0\sim\mathcal N(0,I)\]</div>
+</div>
+<div class="box" style="background:var(--bg);color:var(--ink);border-color:transparent">
+<h3>The ideas in one breath</h3>
+<p>Learn a velocity field, not a density. Straight conditional paths give an easy target. Averaging them gives curved, non-crossing marginal paths. A Gaussian path makes it equivalent to diffusion up to schedule and weighting. Straighter paths mean fewer sampling steps.</p>
+<h3>Further reading</h3>
+<p style="margin:0"><a href="https://arxiv.org/abs/2210.02747" style="color:var(--emd)">Lipman et al., Flow Matching</a> · <a href="https://arxiv.org/abs/2209.03003" style="color:var(--emd)">Liu et al., Rectified Flow</a> · <a href="https://arxiv.org/abs/2303.08797" style="color:var(--emd)">Albergo et al., Stochastic Interpolants</a> · <a href="https://arxiv.org/abs/2302.00482" style="color:var(--emd)">Tong et al., OT-CFM</a> · <a href="https://arxiv.org/abs/2410.24164" style="color:var(--emd)">Black et al., π0</a></p>
+</div>
+</div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const gauss=()=>{const u=rnd()||1e-9,v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const css=n=>getComputedStyle(document.body).getPropertyValue(n).trim()||'#000';
+const FM=t=>({a:t,s:1-t,da:1,ds:-1});
+const VP=t=>({a:Math.sin(Math.PI*t/2),s:Math.cos(Math.PI*t/2),da:Math.PI/2*Math.cos(Math.PI*t/2),ds:-Math.PI/2*Math.sin(Math.PI*t/2)});
+const D=[];for(let k=0;k<8;k++){const a=k*Math.PI/4,cx=2.6*Math.cos(a),cy=2.6*Math.sin(a);for(let j=0;j<12;j++)D.push([cx+0.16*gauss(),cy+0.16*gauss()])}
+function vel(x,y,t,sc){const p=sc(t),s=Math.max(p.s,2e-3);let m=-1e30;const L=new Float64Array(D.length);for(let i=0;i<D.length;i++){const dx=x-p.a*D[i][0],dy=y-p.a*D[i][1];L[i]=-(dx*dx+dy*dy)/(2*s*s);if(L[i]>m)m=L[i]}let Z=0,mx=0,my=0;for(let i=0;i<D.length;i++){const w=Math.exp(L[i]-m);Z+=w;mx+=w*D[i][0];my+=w*D[i][1]}mx/=Z;my/=Z;const ex=(x-p.a*mx)/s,ey=(y-p.a*my)/s;return[p.da*mx+p.ds*ex,p.da*my+p.ds*ey]}
+function fit(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,c=cv.getContext('2d');cv.width=Math.max(1,r.width*d);cv.height=Math.max(1,r.height*d);c.setTransform(d,0,0,d,0,0);return{c,w:r.width,h:r.height}}
+function dot(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+const PINK='#e0567d';
+
+const N1=200,X0=[],X1=[];for(let i=0;i<N1;i++){X0.push([gauss(),gauss()]);X1.push(D[Math.floor(rnd()*D.length)])}
+const K=100,TR=X0.map(p=>{const tr=[[p[0],p[1]]];let x=p[0],y=p[1];for(let k=0;k<K;k++){const v=vel(x,y,k/K,FM);x+=v[0]/K;y+=v[1]/K;tr.push([x,y])}return tr});
+let m1='m',t1=0,play=false;
+function draw1(){const cv=$('c1'),{c,w}=fit(cv),S=x=>(x+4)/8*w,Y=y=>(4-y)/8*w,ink=css('--ink'),em=css('--em'),mut=css('--line');
+D.forEach(p=>dot(c,S(p[0]),Y(p[1]),2.4,em));
+c.lineWidth=.8;c.strokeStyle=mut;
+if(m1==='c'){for(let i=0;i<N1;i+=2){c.beginPath();c.moveTo(S(X0[i][0]),Y(X0[i][1]));c.lineTo(S(X1[i][0]),Y(X1[i][1]));c.stroke()}}
+else{for(let i=0;i<N1;i+=2){c.beginPath();TR[i].forEach((q,j)=>j?c.lineTo(S(q[0]),Y(q[1])):c.moveTo(S(q[0]),Y(q[1])));c.stroke()}
+if(t1<.97){c.strokeStyle=PINK;c.lineWidth=1.3;for(let gx=-3.5;gx<=3.51;gx+=.7)for(let gy=-3.5;gy<=3.51;gy+=.7){const v=vel(gx,gy,t1,FM),n=Math.hypot(v[0],v[1])||1,l=Math.min(n,3)*.09/n,x2=gx+v[0]*l,y2=gy+v[1]*l;c.beginPath();c.moveTo(S(gx),Y(gy));c.lineTo(S(x2),Y(y2));c.stroke();dot(c,S(x2),Y(y2),1.6,PINK)}}}
+for(let i=0;i<N1;i++){const p=m1==='c'?[(1-t1)*X0[i][0]+t1*X1[i][0],(1-t1)*X0[i][1]+t1*X1[i][1]]:TR[i][Math.round(t1*K)];dot(c,S(p[0]),Y(p[1]),2.7,ink)}
+$('t1v').textContent=t1.toFixed(2);
+$('heroCap').textContent=m1==='c'?'Showing conditional paths: each particle is paired with a random data point and moves on a straight line. The paths cross, so these are training targets only.':'Showing the marginal flow: particles follow v*(x,t) = E[x1 − x0 | x_t = x]. The paths curve and never cross. This is what the network learns and what you integrate.';
+$('m1c').setAttribute('aria-pressed',m1==='c');$('m1m').setAttribute('aria-pressed',m1==='m')}
+$('t1').addEventListener('input',e=>{t1=+e.target.value;draw1()});
+$('m1c').addEventListener('click',()=>{m1='c';draw1()});$('m1m').addEventListener('click',()=>{m1='m';draw1()});
+function tick(){if(!play)return;t1=Math.min(1,t1+.005);$('t1').value=t1;draw1();if(t1>=1){play=false;$('p1').textContent='Play';return}requestAnimationFrame(tick)}
+$('p1').addEventListener('click',()=>{play=!play;$('p1').textContent=play?'Pause':'Play';if(play){if(t1>=1)t1=0;tick()}});
+const ro1=new ResizeObserver(draw1);ro1.observe($('f1'));
+
+const D1=[-2.3,-1.9,-1.6,1.7,2.1,2.5];
+function v1d(x,t,sc,wantScore){const p=sc(t),s=Math.max(p.s,2e-3);let m=-1e30;const L=D1.map(d=>-((x-p.a*d)**2)/(2*s*s));L.forEach(l=>{if(l>m)m=l});let Z=0,m1v=0;L.forEach((l,i)=>{const w=Math.exp(l-m);Z+=w;m1v+=w*D1[i]});m1v/=Z;const e=(x-p.a*m1v)/s,v=p.da*m1v+p.ds*e;return wantScore?[v,-e/s]:v}
+const P2=40,K2=200,Z0=Array.from({length:P2},()=>gauss()),Z1=Z0.map(()=>D1[Math.floor(rnd()*D1.length)]);
+const paths={fmc:Z0.map((z,i)=>Array.from({length:K2+1},(_,k)=>(1-k/K2)*z+k/K2*Z1[i]))};
+for(const [key,sc] of [['fmo',FM],['vpo',VP]])paths[key]=Z0.map(z=>{let x=z;const a=[x];for(let k=0;k<K2;k++){x+=v1d(x,k/K2,sc)/K2;a.push(x)}return a});
+paths.vps=Z0.map(z=>{let x=z;const a=[x];for(let k=0;k<K2;k++){const t=k/K2,[v,sc]=v1d(x,t,VP,true),eps=VP(t).s;x+=(v+.5*eps*eps*sc)/K2+eps*Math.sqrt(1/K2)*gauss();a.push(x)}return a});
+const cap2={fmc:'Flow matching, conditional: straight lines from each noise sample to a randomly paired data point. These are regression targets, not sampler paths.',fmo:'Flow matching, marginal ODE: deterministic and gently curved. Each noise sample goes to the nearer data mode.',vpo:'Diffusion probability-flow ODE (VP schedule): also deterministic with the same endpoints, but the paths bend more because the schedule is not linear.',vps:'Diffusion reverse SDE: same marginals p_t, but each path is noisy. That stochasticity can fix errors, but it needs many steps.'};
+let m2='fmo';
+function draw2(){const cv=$('c2'),{c,w,h}=fit(cv),pad=28,X=t=>pad+t*(w-2*pad),Y=x=>h/2-x/3.4*(h/2-14),ink=css('--ink'),em=css('--em'),line=css('--line'),mut=css('--mut');
+c.strokeStyle=line;c.lineWidth=1;c.beginPath();c.moveTo(X(0),Y(0));c.lineTo(X(1),Y(0));c.stroke();
+c.fillStyle=mut;c.font='13px "Schibsted Grotesk",sans-serif';c.fillText('t = 0  noise',X(0),h-8);const lbl='data  t = 1';c.fillText(lbl,X(1)-c.measureText(lbl).width,h-8);
+c.strokeStyle=em;c.lineWidth=1.5;c.beginPath();for(let x=-3.4;x<=3.4;x+=.05){const px=X(0)-4-22*Math.exp(-x*x/2);x<=-3.39?c.moveTo(px,Y(x)):c.lineTo(px,Y(x))}c.stroke();
+D1.forEach(d=>dot(c,X(1)+6,Y(d),3.5,em));
+c.strokeStyle=ink;c.globalAlpha=.55;c.lineWidth=1.1;paths[m2].forEach(p=>{c.beginPath();p.forEach((x,k)=>k?c.lineTo(X(k/K2),Y(x)):c.moveTo(X(0),Y(x)));c.stroke()});c.globalAlpha=1;
+document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m2));$('cap2').textContent=cap2[m2]}
+document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{m2=b.dataset.m;draw2()}));
+const ro2=new ResizeObserver(draw2);ro2.observe($('f2'));
+
+const N3=300,Q0=Array.from({length:N3},()=>[gauss(),gauss()]);
+function run(sc,n){return Q0.map(p=>{let x=p[0],y=p[1];for(let k=0;k<n;k++){const v=vel(x,y,k/n,sc);x+=v[0]/n;y+=v[1]/n}return[x,y]})}
+function err(S){let e=0;S.forEach(p=>{let b=1e9;D.forEach(d=>{const q=Math.hypot(p[0]-d[0],p[1]-d[1]);if(q<b)b=q});e+=b});return e/S.length}
+let S3a=[],S3b=[];
+function paint3(id,S){const {c,w}=fit($(id)),Sx=x=>(x+4)/8*w,Y=y=>(4-y)/8*w,em=css('--em'),ink=css('--ink');D.forEach(p=>dot(c,Sx(p[0]),Y(p[1]),2.2,em));S.forEach(p=>dot(c,Sx(p[0]),Y(p[1]),2.3,ink))}
+function draw3(){paint3('c3a',S3a);paint3('c3b',S3b)}
+function comp3(){const n=+$('n3').value;$('n3v').textContent=n;S3a=run(FM,n);S3b=run(VP,n);$('e3a').textContent='Error '+err(S3a).toFixed(2);$('e3b').textContent='Error '+err(S3b).toFixed(2);draw3()}
+$('n3').addEventListener('input',comp3);
+const ro3=new ResizeObserver(draw3);ro3.observe($('c3a'));comp3();
+
+document.querySelectorAll('.cp').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.nextElementSibling.textContent);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',1600)}));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{draw1();draw2();draw3()});
+new MutationObserver(()=>{draw1();draw2();draw3()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+</body>
+</html>
