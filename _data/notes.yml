@@ -1,0 +1,14 @@
+# Study notes shown on /notes/, grouped by section.
+# To add a note: put its page under notes/<slug>/index.html and add an entry here.
+- section: Generative Modeling
+  id: generative-modeling
+  description: Learning to sample from data distributions — flows, diffusion, and their use in robot policies.
+  notes:
+    - title: Flow matching
+      url: /notes/flow-matching/
+      summary: >-
+        What problem flow matching solves, the conditional flow matching objective, how it relates to diffusion models,
+        and minimal training and sampling code.
+      viewers: Conditional vs. marginal flow · 1-D paths vs. diffusion · few-step sampling
+      tags: [flow matching, diffusion, CNFs]
+      updated: 2026-12-03
