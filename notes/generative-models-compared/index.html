@@ -26,7 +26,7 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere;font
 button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
 button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button:focus-visible,input:focus-visible{outline:3px solid var(--em);outline-offset:2px}
 input[type=range]{accent-color:var(--em);width:100%;min-height:44px}
-.math{overflow-x:auto;overflow-y:hidden;padding:4px 0;margin:0 0 1em}
+.math{overflow-x:auto;overflow-y:hidden;padding:4px 0;margin:0 0 1em}.box .math{font-size:15px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -40,6 +40,7 @@ input[type=range]{accent-color:var(--em);width:100%;min-height:44px}
 .tag{display:inline-block;background:var(--pk);color:var(--pki);font-weight:700;font-size:14px;padding:4px 12px;border-radius:6px;margin-bottom:14px}
 .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.ctl .grow{flex:1 1 180px;display:flex;gap:10px;align-items:center}
 .key{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut);margin-top:10px}.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+.howto{margin:0 0 14px;padding-left:1.3em;font-size:15.5px;max-width:60ch}.howto li{margin-bottom:6px}.cap{background:var(--pk);color:var(--pki);border-radius:10px;padding:12px 16px;font-size:15.5px}
 .read{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;margin-top:10px}.read b{font-variant-numeric:tabular-nums}
 @media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -49,7 +50,12 @@ input[type=range]{accent-color:var(--em);width:100%;min-height:44px}
 <span class="tag">Generative Modeling</span>
 <h1>Generative models compared: eight ways to turn noise into data</h1>
 <p>Every family learns \(p_\theta\approx p_{\text{data}}\). They differ in three choices: what the network outputs, which divergence the loss minimizes, and how many network calls one sample costs.</p>
-<p class="mut" id="heroCap"></p>
+<ol class="howto">
+<li><b>Black dots</b> start as Gaussian noise. <b>Green dots</b> are the data they should end up on.</li>
+<li><b>Pick a mechanism.</b> It replays from noise. Each jump of the dots is one network call; grey lines trace where they went.</li>
+<li><b>Compare</b> how many calls each needs, and the readout below: distance to the nearest mode and how many of the 8 modes get samples.</li>
+</ol>
+<p class="cap" id="heroCap"></p>
 </div>
 <div>
 <div class="fig" id="f1"><canvas id="c1" aria-label="Particles sampled from an eight-mode ring by different mechanisms"></canvas></div>
@@ -62,9 +68,9 @@ input[type=range]{accent-color:var(--em);width:100%;min-height:44px}
 </div>
 <div class="ctl">
 <button id="p1" aria-label="Play">Play</button>
-<div class="grow"><label for="t1">progress</label><input type="range" id="t1" min="0" max="1" step="0.005" value="1"></div>
+<div class="grow"><label for="t1" style="white-space:nowrap">noise → data</label><input type="range" id="t1" min="0" max="1" step="0.005" value="0"></div>
 </div>
-<div class="read"><span>Network calls <b id="r1n"></b></span><span>Error <b id="r1e"></b></span><span>Modes hit <b id="r1m"></b></span></div>
+<div class="read"><span>Network calls <b id="r1n"></b></span><span>Distance to nearest mode <b id="r1e"></b></span><span>Modes reached <b id="r1m"></b></span></div>
 <div class="key"><span><i style="background:var(--ink)"></i>Samples</span><span><i style="background:var(--em)"></i>Data (8-mode mixture)</span></div>
 </div>
 </div></header>
@@ -78,7 +84,7 @@ nav.scroll a{color:var(--ink);text-decoration:none;padding:10px 14px;border-radi
 
 <style>
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
-.grid4{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+.grid4{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:16px}
 .box{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:20px 22px}
 .box.em{background:var(--em);color:#04140d;border-color:var(--em)}.box.em .mut{color:#063b26}
 .box.pk{background:var(--pk);color:var(--pki);border-color:transparent}
@@ -102,28 +108,28 @@ nav.scroll a{color:var(--ink);text-decoration:none;padding:10px 14px;border-radi
 <h2>2. Eight families, one equation each</h2>
 <div class="grid4">
 <div class="fam"><h3>Autoregressive <span>AR</span></h3>
-<div class="math">\[\log p_\theta(x)=\sum_{i=1}^{d}\log p_\theta(x_i\mid x_{<i})\]</div>
+<div class="math">\[\log p_\theta(x)=\sum_{i=1}^{d}\log p_\theta(x_i\mid x_{&lt;i})\]</div>
 <p>Factor by the chain rule and predict one coordinate (or token) at a time. Exact likelihood with plain cross-entropy; sampling needs \(d\) sequential calls.</p></div>
 <div class="fam"><h3>Variational autoencoder <span>VAE</span></h3>
-<div class="math">\[\log p_\theta(x)\ge\mathbb E_{q_\phi(z|x)}\!\big[\log p_\theta(x|z)\big]-\mathrm{KL}\big(q_\phi(z|x)\,\|\,p(z)\big)\]</div>
+<div class="math">\[\begin{aligned}\log p_\theta(x)\ge\ &\mathbb E_{q_\phi(z|x)}\big[\log p_\theta(x|z)\big]\\&-\mathrm{KL}\big(q_\phi(z|x)\,\|\,p(z)\big)\end{aligned}\]</div>
 <p>A latent-variable model trained on the evidence lower bound (ELBO) with an amortized encoder. One decoder pass per sample; samples tend to be blurry.</p></div>
 <div class="fam"><h3>Generative adversarial net <span>GAN</span></h3>
-<div class="math">\[\min_G\max_D\ \mathbb E_x\log D(x)+\mathbb E_z\log\big(1-D(G(z))\big)\]</div>
+<div class="math">\[\begin{aligned}\min_G\max_D\ &\mathbb E_x\log D(x)\\&+\mathbb E_z\log\big(1-D(G(z))\big)\end{aligned}\]</div>
 <p>A discriminator replaces the likelihood. At the optimal \(D\) the generator minimizes \(2\,\mathrm{JS}(p_{\text{data}}\|p_G)-\log 4\). Sharp, one-pass samples; unstable training and mode collapse.</p></div>
 <div class="fam"><h3>Normalizing flow <span>NF</span></h3>
-<div class="math">\[\log p_\theta(x)=\log p_z\!\big(f_\theta^{-1}(x)\big)+\log\Big|\det\frac{\partial f_\theta^{-1}}{\partial x}\Big|\]</div>
+<div class="math">\[\begin{aligned}\log p_\theta(x)=\ &\log p_z\big(f_\theta^{-1}(x)\big)\\&+\log\Big|\det\frac{\partial f_\theta^{-1}}{\partial x}\Big|\end{aligned}\]</div>
 <p>An invertible network with a cheap Jacobian determinant gives exact maximum likelihood. Invertibility forces \(\dim z=\dim x\) and restricts the architecture.</p></div>
 <div class="fam"><h3>Energy-based model <span>EBM</span></h3>
-<div class="math">\[p_\theta(x)=\frac{e^{-E_\theta(x)}}{Z_\theta},\quad x\leftarrow x-\eta\nabla_x E_\theta+\sqrt{2\eta}\,\xi\]</div>
+<div class="math">\[\begin{gathered}p_\theta(x)=\frac{e^{-E_\theta(x)}}{Z_\theta}\\x\leftarrow x-\eta\nabla_x E_\theta(x)+\sqrt{2\eta}\,\xi\end{gathered}\]</div>
 <p>Any scalar network is a valid energy, but \(Z_\theta\) is intractable. Training contrasts data against MCMC (Langevin) samples, which mix slowly.</p></div>
 <div class="fam"><h3>Diffusion / score <span>DDPM, SDE</span></h3>
-<div class="math">\[x_t=\alpha_t x+\sigma_t\varepsilon,\quad\mathcal L=\mathbb E\,\big\|\varepsilon_\theta(x_t,t)-\varepsilon\big\|^2\]</div>
+<div class="math">\[\begin{gathered}x_t=\alpha_t x+\sigma_t\varepsilon\\\mathcal L=\mathbb E\,\big\|\varepsilon_\theta(x_t,t)-\varepsilon\big\|^2\end{gathered}\]</div>
 <p>Learn to denoise at every noise level, i.e. the score \(\nabla\log p_t=-\varepsilon_\theta/\sigma_t\). Stable regression; sampling integrates a reverse SDE or ODE over many steps.</p></div>
 <div class="fam"><h3>Flow matching <span>FM, rectified flow</span></h3>
-<div class="math">\[x_t=(1-t)\varepsilon+t\,x,\quad\mathcal L=\mathbb E\,\big\|v_\theta(x_t,t)-(x-\varepsilon)\big\|^2\]</div>
+<div class="math">\[\begin{gathered}x_t=(1-t)\varepsilon+t\,x\\\mathcal L=\mathbb E\,\big\|v_\theta(x_t,t)-(x-\varepsilon)\big\|^2\end{gathered}\]</div>
 <p>Regress the velocity of a chosen path and integrate \(\dot x=v_\theta\). The same family as diffusion for Gaussian paths, usually with straighter paths and fewer steps.</p></div>
 <div class="fam"><h3>Consistency / flow-map <span>CM</span></h3>
-<div class="math">\[f_\theta(x_t,t)=f_\theta(x_{t'},t')\ \text{on one ODE path},\quad f_\theta(x,1)=x\]</div>
+<div class="math">\[\begin{gathered}f_\theta(x_t,t)=f_\theta(x_{t'},t')\ \ \text{on one ODE path}\\f_\theta(x,1)=x\end{gathered}\]</div>
 <p>Learn the map from any point of a probability-flow ODE trajectory straight to its endpoint. One to a few calls per sample, by distillation or direct training.</p></div>
 </div>
 <div class="box pk" style="margin-top:20px"><b>Reading the hero viewer.</b> It uses the exact quantities of one 8-component Gaussian mixture, so each mechanism is shown at its best. <em>Autoregressive</em> fills \(x_1\) then \(x_2\) from exact conditionals. <em>Energy + Langevin</em> runs MCMC on the exact energy. <em>Diffusion SDE</em> and <em>Flow ODE</em> integrate the exact score and velocity. <em>One-pass map</em> jumps to the ODE endpoint in one call: this is the map a consistency model distils and that GANs, flows and VAE decoders also try to learn, each with a different loss.</div>
@@ -139,7 +145,7 @@ ul.links{margin:0;padding-left:1.2em}ul.links li{margin-bottom:.4em}
 <div class="wide"><table class="stack">
 <thead><tr><th>Family</th><th>Network outputs</th><th>Training signal</th><th>Likelihood</th><th>Calls per sample</th><th>Typical weakness</th></tr></thead>
 <tbody>
-<tr><td>Autoregressive</td><td>Conditionals \(p(x_i\mid x_{<i})\)</td><td>Maximum likelihood (cross-entropy)</td><td>Exact</td><td>\(d\), sequential</td><td>Slow sequential sampling; needs an ordering and usually discretization</td></tr>
+<tr><td>Autoregressive</td><td>Conditionals \(p(x_i\mid x_{&lt;i})\)</td><td>Maximum likelihood (cross-entropy)</td><td>Exact</td><td>\(d\), sequential</td><td>Slow sequential sampling; needs an ordering and usually discretization</td></tr>
 <tr><td>VAE</td><td>Encoder \(q_\phi(z|x)\), decoder \(p_\theta(x|z)\)</td><td>ELBO</td><td>Lower bound</td><td>1</td><td>Blurry samples; posterior collapse</td></tr>
 <tr><td>GAN</td><td>Generator \(G(z)\), critic \(D(x)\)</td><td>Adversarial game (JS, Wasserstein, …)</td><td>None</td><td>1</td><td>Unstable training; mode collapse</td></tr>
 <tr><td>Normalizing flow</td><td>Invertible \(f_\theta\)</td><td>Maximum likelihood</td><td>Exact</td><td>1</td><td>Invertible architecture; \(\dim z=\dim x\)</td></tr>
@@ -288,8 +294,8 @@ def consistency_loss(f, f_ema, x, dt=0.02):  # consistency training, no teacher
 <div class="two">
 <div class="box" style="background:var(--bg);color:var(--ink);border-color:transparent">
 <h3>The five lines</h3>
-<div class="math">\[\textstyle\log p(x)=\sum_i\log p(x_i\mid x_{<i})\]</div>
-<div class="math">\[\log p(x)\ge\mathbb E_q\log p(x|z)-\mathrm{KL}(q(z|x)\|p(z))\]</div>
+<div class="math">\[\textstyle\log p(x)=\sum_i\log p(x_i\mid x_{&lt;i})\]</div>
+<div class="math">\[\log p(x)\ge\mathbb E_q\log p(x|z)-\mathrm{KL}\big(q(z|x)\,\|\,p(z)\big)\]</div>
 <div class="math">\[\min_G\max_D\ \mathbb E\log D(x)+\mathbb E\log(1-D(G(z)))\]</div>
 <div class="math">\[\log p(x)=\log p_z(f^{-1}(x))+\log|\det\partial f^{-1}/\partial x|\]</div>
 <div class="math" style="margin:0">\[\mathcal L=\mathbb E\|v_\theta(x_t,t)-(x-\varepsilon)\|^2,\ \ x_t=(1-t)\varepsilon+tx\]</div>
@@ -341,20 +347,23 @@ ebm:'Energy + Langevin: 120 MCMC steps on the exact energy. Particles fall into 
 dif:'Diffusion reverse SDE: 40 steps with the exact score. The injected noise corrects errors along the way but needs many small steps.',
 fm:'Flow ODE: 8 Euler steps of the exact flow-matching velocity. Deterministic and fairly straight, so few steps suffice.',
 one:'One-pass map: a single call sends each noise sample to the endpoint of its ODE path. A consistency model distils this map; GANs, flows and VAE decoders learn their own one-pass maps with other losses.'};
-let f1='fm',t1=1,play=false;
+let f1='fm',t1=0,play=false;
 function stats(P){let e=0;const cnt=new Array(8).fill(0);P.forEach(p=>{let b=1e9,j=0;C.forEach((c,i)=>{const q=Math.hypot(p[0]-c[0],p[1]-c[1]);if(q<b){b=q;j=i}});e+=b;cnt[j]++});return[e/P.length,cnt.filter(c=>c>=.03*P.length).length]}
 function draw1(){const cv=$('c1'),{c,w}=fit(cv),S=x=>(x+4)/8*w,Y=y=>(4-y)/8*w,ink=css('--ink'),em=css('--em'),line=css('--line');
 DATA.forEach(p=>dot(c,S(p[0]),Y(p[1]),2.3,em));
 const fr=FR[f1],K=fr[0].length-1,k=Math.round(t1*K);
 c.strokeStyle=line;c.lineWidth=.9;for(let i=0;i<N1;i+=3){c.beginPath();for(let j=0;j<=k;j++){const q=fr[i][j];j?c.lineTo(S(q[0]),Y(q[1])):c.moveTo(S(q[0]),Y(q[1]))}c.stroke()}
 const P=fr.map(r=>r[k]);P.forEach(p=>dot(c,S(p[0]),Y(p[1]),2.6,ink));
-const [e,m]=stats(P);$('r1n').textContent=k+' / '+K;$('r1e').textContent=e.toFixed(2)+' (data 0.31)';$('r1m').textContent=m+' / 8';
+c.fillStyle=css('--mut');c.font='600 14px "Schibsted Grotesk",sans-serif';c.fillText(k===0?'Start: Gaussian noise':k===K?'Done: '+K+' network call'+(K>1?'s':''):'Call '+k+' of '+K,12,22);
+const [e,m]=stats(P);$('r1n').textContent=k+' / '+K;$('r1e').textContent=e.toFixed(2)+' (real data 0.31)';$('r1m').textContent=m+' / 8';
 $('heroCap').textContent=CAP[f1];document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===f1))}
 $('t1').addEventListener('input',e=>{t1=+e.target.value;draw1()});
-document.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{f1=b.dataset.f;draw1()}));
-function tick(){if(!play)return;t1=Math.min(1,t1+.006);$('t1').value=t1;draw1();if(t1>=1){play=false;$('p1').textContent='Play';return}requestAnimationFrame(tick)}
+function start1(){if(reduce){t1=1;$('t1').value=1;draw1();return}t1=0;$('t1').value=0;if(!play){play=true;$('p1').textContent='Pause';tick()}}
+document.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{f1=b.dataset.f;draw1();start1()}));
+function tick(){if(!play)return;t1=Math.min(1,t1+.004);$('t1').value=t1;draw1();if(t1>=1){play=false;$('p1').textContent='Play';return}requestAnimationFrame(tick)}
 $('p1').addEventListener('click',()=>{if(reduce){t1=1;$('t1').value=1;draw1();return}play=!play;$('p1').textContent=play?'Pause':'Play';if(play){if(t1>=1)t1=0;tick()}});
 new ResizeObserver(draw1).observe($('f1'));
+setTimeout(start1,600);
 
 /* ---------- viewer 2: forward KL vs reverse KL vs JS for a Gaussian fit ---------- */
 const G2=400,XL=-8,XR=8,DX=(XR-XL)/(G2-1),XS=Array.from({length:G2},(_,i)=>XL+i*DX),S2=.55;
