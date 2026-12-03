@@ -209,7 +209,7 @@ def sample(model, n, d, steps=10):
 const $=id=>document.getElementById(id);
 let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 const gauss=()=>{const u=rnd()||1e-9,v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
-const css=n=>getComputedStyle(document.body).getPropertyValue(n).trim()||'#000';
+const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);const css=n=>{probe.style.color='var('+n+')';return getComputedStyle(probe).color||'#000'};
 const FM=t=>({a:t,s:1-t,da:1,ds:-1});
 const VP=t=>({a:Math.sin(Math.PI*t/2),s:Math.cos(Math.PI*t/2),da:Math.PI/2*Math.cos(Math.PI*t/2),ds:-Math.PI/2*Math.sin(Math.PI*t/2)});
 const D=[];for(let k=0;k<8;k++){const a=k*Math.PI/4,cx=2.6*Math.cos(a),cy=2.6*Math.sin(a);for(let j=0;j<12;j++)D.push([cx+0.16*gauss(),cy+0.16*gauss()])}
