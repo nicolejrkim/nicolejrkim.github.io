@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generative models compared</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, precise study reference — a notebook you return to when lost
+   IDEA: one map of the field: eight families, one notation, one table
+   PICTURE: the same 2-D data sampled five different ways, large at the top
+   COLOUR and TYPE: white, emerald #00a86b, pale pink #ffd6e0, black; Schibsted Grotesk
+   LAYOUT: hero viewer, section links, then compartments: problem, families, table, divergences, likelihood, code, robotics, quick notes */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#e9f3ee);--mut:light-dark(#4a5550,#9bb3a8);--em:light-dark(#00a86b,#1fd18f);--emd:light-dark(#007a4d,#5fe3ad);--pk:light-dark(#ffd6e0,#3a1822);--pki:light-dark(#8a1f3d,#ffc2d1);--line:light-dark(#d9e2dd,#1d3329);--card:light-dark(#f4f8f6,#0a1f16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.1;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,34px)}h3{font-size:19px;font-weight:700}
+p{max-width:68ch;margin:0 0 1em}.mut{color:var(--mut)}
+a{color:var(--emd)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:300px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere;font-family:"JetBrains Mono",monospace;font-size:.9em}html{scroll-padding-top:72px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button:focus-visible,input:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+input[type=range]{accent-color:var(--em);width:100%;min-height:44px}
+.math{overflow-x:auto;overflow-y:hidden;padding:4px 0;margin:0 0 1em}.box .math{font-size:15px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'}};</script>
+</head>
+<body>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero .fig{aspect-ratio:1/1;min-height:300px;background:var(--card);border-radius:14px;border:1.5px solid var(--line)}
+.tag{display:inline-block;background:var(--pk);color:var(--pki);font-weight:700;font-size:14px;padding:4px 12px;border-radius:6px;margin-bottom:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.ctl .grow{flex:1 1 180px;display:flex;gap:10px;align-items:center}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut);margin-top:10px}.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+.howto{margin:0 0 14px;padding-left:1.3em;font-size:15.5px;max-width:60ch}.howto li{margin-bottom:6px}.cap{background:var(--pk);color:var(--pki);border-radius:10px;padding:12px 16px;font-size:15.5px}
+.read{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;margin-top:10px}.read b{font-variant-numeric:tabular-nums}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="band"><div class="wrap hero">
+<div>
+<a href="/notes/#generative-modeling" style="display:inline-block;color:var(--mut);text-decoration:none;font-size:15px;margin-bottom:12px">&larr; Blog</a><br>
+<span class="tag">Generative Modeling</span>
+<h1>Generative models compared: eight ways to turn noise into data</h1>
+<p>Every family learns \(p_\theta\approx p_{\text{data}}\). They differ in three choices: what the network outputs, which divergence the loss minimizes, and how many network calls one sample costs.</p>
+<ol class="howto">
+<li><b>Black dots</b> start as Gaussian noise. <b>Green dots</b> are the data they should end up on.</li>
+<li><b>Pick a mechanism.</b> It replays from noise. Each jump of the dots is one network call; grey lines trace where they went.</li>
+<li><b>Compare</b> how many calls each needs, and the readout below: distance to the nearest mode and how many of the 8 modes get samples.</li>
+</ol>
+<p class="cap" id="heroCap"></p>
+</div>
+<div>
+<div class="fig" id="f1"><canvas id="c1" aria-label="Particles sampled from an eight-mode ring by different mechanisms"></canvas></div>
+<div class="ctl" role="group" aria-label="Sampling mechanism">
+<button data-f="ar">Autoregressive</button>
+<button data-f="ebm">Energy + Langevin</button>
+<button data-f="dif">Diffusion SDE</button>
+<button data-f="fm" aria-pressed="true">Flow ODE</button>
+<button data-f="one">One-pass map</button>
+</div>
+<div class="ctl">
+<button id="p1" aria-label="Play">Play</button>
+<div class="grow"><label for="t1" style="white-space:nowrap">noise → data</label><input type="range" id="t1" min="0" max="1" step="0.005" value="0"></div>
+</div>
+<div class="read"><span>Network calls <b id="r1n"></b></span><span>Distance to nearest mode <b id="r1e"></b></span><span>Modes reached <b id="r1m"></b></span></div>
+<div class="key"><span><i style="background:var(--ink)"></i>Samples</span><span><i style="background:var(--em)"></i>Data (8-mode mixture)</span></div>
+</div>
+</div></header>
+
+<style>
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);border-block:1.5px solid var(--line);background:var(--bg)}
+nav.scroll a{color:var(--ink);text-decoration:none;padding:10px 14px;border-radius:8px;font-weight:500;font-size:15px}nav.scroll a:hover{background:var(--card)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+</style>
+<nav class="scroll" aria-label="Sections"><a href="#problem">1. The problem</a><a href="#families">2. Eight families</a><a href="#table">3. Side by side</a><a href="#divergence">4. Which divergence</a><a href="#likelihood">5. Exact likelihood</a><a href="#code">6. Code</a><a href="#robotics">7. For robotics</a><a href="#cheat">8. Quick notes</a></nav>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+.grid4{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:16px}
+.box{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:20px 22px}
+.box.em{background:var(--em);color:#04140d;border-color:var(--em)}.box.em .mut{color:#063b26}
+.box.pk{background:var(--pk);color:var(--pki);border-color:transparent}
+.fam{background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:18px 20px}
+.fam h3{display:flex;gap:10px;align-items:baseline}.fam h3 span{font-size:13px;font-weight:500;color:var(--mut)}
+.fam p{font-size:15.5px}.fam p:last-child{margin:0}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="problem"><div class="wrap">
+<h2>1. The problem every family solves</h2>
+<p>You have samples \(x\sim p_{\text{data}}\) in \(\mathbb R^d\) and want a model that can (a) draw new samples, and ideally (b) score a point with \(\log p_\theta(x)\). Writing down a flexible density is easy. Normalizing it, fitting it and sampling from it are the hard parts, and each family pays for them differently.</p>
+<div class="two">
+<div class="box"><h3>Three things you would like at once</h3>
+<p style="margin:0"><b>Fast sampling</b> (few network calls), <b>high quality with full mode coverage</b>, and <b>a tractable likelihood</b> for training and evaluation. No classical family has all three. This is often called the generative learning trilemma (Xiao et al. 2022).</p></div>
+<div class="box em"><h3>Notation used throughout</h3>
+<p style="margin:0">Data \(x\), Gaussian noise \(\varepsilon\sim\mathcal N(0,I)\), latent \(z\), parameters \(\theta\). For the time-based families, time runs from noise at \(t=0\) to data at \(t=1\), as in the <a href="/notes/flow-matching/" style="color:#04140d">flow matching</a> note. Diffusion papers usually run it the other way.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="families" style="background:var(--card)"><div class="wrap">
+<h2>2. Eight families, one equation each</h2>
+<div class="grid4">
+<div class="fam"><h3>Autoregressive <span>AR</span></h3>
+<div class="math">\[\log p_\theta(x)=\sum_{i=1}^{d}\log p_\theta(x_i\mid x_{&lt;i})\]</div>
+<p>Factor by the chain rule and predict one coordinate (or token) at a time. Exact likelihood with plain cross-entropy; sampling needs \(d\) sequential calls.</p></div>
+<div class="fam"><h3>Variational autoencoder <span>VAE</span></h3>
+<div class="math">\[\begin{aligned}\log p_\theta(x)\ge\ &\mathbb E_{q_\phi(z|x)}\big[\log p_\theta(x|z)\big]\\&-\mathrm{KL}\big(q_\phi(z|x)\,\|\,p(z)\big)\end{aligned}\]</div>
+<p>A latent-variable model trained on the evidence lower bound (ELBO) with an amortized encoder. One decoder pass per sample; samples tend to be blurry.</p></div>
+<div class="fam"><h3>Generative adversarial net <span>GAN</span></h3>
+<div class="math">\[\begin{aligned}\min_G\max_D\ &\mathbb E_x\log D(x)\\&+\mathbb E_z\log\big(1-D(G(z))\big)\end{aligned}\]</div>
+<p>A discriminator replaces the likelihood. At the optimal \(D\) the generator minimizes \(2\,\mathrm{JS}(p_{\text{data}}\|p_G)-\log 4\). Sharp, one-pass samples; unstable training and mode collapse.</p></div>
+<div class="fam"><h3>Normalizing flow <span>NF</span></h3>
+<div class="math">\[\begin{aligned}\log p_\theta(x)=\ &\log p_z\big(f_\theta^{-1}(x)\big)\\&+\log\Big|\det\frac{\partial f_\theta^{-1}}{\partial x}\Big|\end{aligned}\]</div>
+<p>An invertible network with a cheap Jacobian determinant gives exact maximum likelihood. Invertibility forces \(\dim z=\dim x\) and restricts the architecture.</p></div>
+<div class="fam"><h3>Energy-based model <span>EBM</span></h3>
+<div class="math">\[\begin{gathered}p_\theta(x)=\frac{e^{-E_\theta(x)}}{Z_\theta}\\x\leftarrow x-\eta\nabla_x E_\theta(x)+\sqrt{2\eta}\,\xi\end{gathered}\]</div>
+<p>Any scalar network is a valid energy, but \(Z_\theta\) is intractable. Training contrasts data against MCMC (Langevin) samples, which mix slowly.</p></div>
+<div class="fam"><h3>Diffusion / score <span>DDPM, SDE</span></h3>
+<div class="math">\[\begin{gathered}x_t=\alpha_t x+\sigma_t\varepsilon\\\mathcal L=\mathbb E\,\big\|\varepsilon_\theta(x_t,t)-\varepsilon\big\|^2\end{gathered}\]</div>
+<p>Learn to denoise at every noise level, i.e. the score \(\nabla\log p_t=-\varepsilon_\theta/\sigma_t\). Stable regression; sampling integrates a reverse SDE or ODE over many steps.</p></div>
+<div class="fam"><h3>Flow matching <span>FM, rectified flow</span></h3>
+<div class="math">\[\begin{gathered}x_t=(1-t)\varepsilon+t\,x\\\mathcal L=\mathbb E\,\big\|v_\theta(x_t,t)-(x-\varepsilon)\big\|^2\end{gathered}\]</div>
+<p>Regress the velocity of a chosen path and integrate \(\dot x=v_\theta\). The same family as diffusion for Gaussian paths, usually with straighter paths and fewer steps.</p></div>
+<div class="fam"><h3>Consistency / flow-map <span>CM</span></h3>
+<div class="math">\[\begin{gathered}f_\theta(x_t,t)=f_\theta(x_{t'},t')\ \ \text{on one ODE path}\\f_\theta(x,1)=x\end{gathered}\]</div>
+<p>Learn the map from any point of a probability-flow ODE trajectory straight to its endpoint. One to a few calls per sample, by distillation or direct training.</p></div>
+</div>
+<div class="box pk" style="margin-top:20px"><b>Reading the hero viewer.</b> It uses the exact quantities of one 8-component Gaussian mixture, so each mechanism is shown at its best. <em>Autoregressive</em> fills \(x_1\) then \(x_2\) from exact conditionals. <em>Energy + Langevin</em> runs MCMC on the exact energy. <em>Diffusion SDE</em> and <em>Flow ODE</em> integrate the exact score and velocity. <em>One-pass map</em> jumps to the ODE endpoint in one call: this is the map a consistency model distils and that GANs, flows and VAE decoders also try to learn, each with a different loss.</div>
+</div></section>
+
+<style>
+table{border-collapse:collapse;width:100%;margin:8px 0 24px}th,td{text-align:left;padding:10px 12px;border-bottom:1.5px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--mut);font-weight:500}td:first-child{font-weight:700}
+.wide{overflow-x:auto}.wide table{min-width:900px}@media(max-width:600px){.wide table{min-width:0}}
+ul.links{margin:0;padding-left:1.2em}ul.links li{margin-bottom:.4em}
+</style>
+<section class="band" id="table"><div class="wrap">
+<h2>3. Side by side</h2>
+<div class="wide"><table class="stack">
+<thead><tr><th>Family</th><th>Network outputs</th><th>Training signal</th><th>Likelihood</th><th>Calls per sample</th><th>Typical weakness</th></tr></thead>
+<tbody>
+<tr><td>Autoregressive</td><td>Conditionals \(p(x_i\mid x_{&lt;i})\)</td><td>Maximum likelihood (cross-entropy)</td><td>Exact</td><td>\(d\), sequential</td><td>Slow sequential sampling; needs an ordering and usually discretization</td></tr>
+<tr><td>VAE</td><td>Encoder \(q_\phi(z|x)\), decoder \(p_\theta(x|z)\)</td><td>ELBO</td><td>Lower bound</td><td>1</td><td>Blurry samples; posterior collapse</td></tr>
+<tr><td>GAN</td><td>Generator \(G(z)\), critic \(D(x)\)</td><td>Adversarial game (JS, Wasserstein, …)</td><td>None</td><td>1</td><td>Unstable training; mode collapse</td></tr>
+<tr><td>Normalizing flow</td><td>Invertible \(f_\theta\)</td><td>Maximum likelihood</td><td>Exact</td><td>1</td><td>Invertible architecture; \(\dim z=\dim x\)</td></tr>
+<tr><td>Energy-based</td><td>Scalar \(E_\theta(x)\)</td><td>Contrastive divergence with MCMC negatives</td><td>Unnormalized</td><td>Tens to hundreds of MCMC steps</td><td>Intractable \(Z\); slow mixing; unstable training</td></tr>
+<tr><td>Diffusion</td><td>Noise \(\varepsilon_\theta\) or score</td><td>Denoising regression (weighted ELBO)</td><td>Via the ODE, costly</td><td>About 10 to 1000</td><td>Slow sampling</td></tr>
+<tr><td>Flow matching</td><td>Velocity \(v_\theta\)</td><td>Velocity regression</td><td>Via the ODE, costly</td><td>About 5 to 50</td><td>Still multi-step; marginal paths curve</td></tr>
+<tr><td>Consistency</td><td>Flow map \(f_\theta(x_t,t)\)</td><td>Self-consistency (distilled or trained)</td><td>None</td><td>1 to 4</td><td>Quality gap at 1 step; delicate training</td></tr>
+</tbody></table></div>
+<h3>Precise connections</h3>
+<div class="two">
+<ul class="links">
+<li><b>Diffusion is a hierarchical VAE</b> with a fixed Gaussian encoder \(q(x_t\mid x)\). The DDPM \(\varepsilon\)-loss is a reweighted ELBO (Ho et al. 2020).</li>
+<li><b>Score models are EBMs without \(Z\).</b> The score \(\nabla_x\log p=-\nabla_x E\) does not depend on \(Z\), so diffusion learns an energy gradient at every noise level by regression instead of MCMC.</li>
+<li><b>Diffusion and flow matching are one family</b> under Gaussian paths. Velocity, noise and score convert linearly into each other (see the <a href="/notes/flow-matching/#diffusion">flow matching note</a>).</li>
+</ul>
+<ul class="links">
+<li><b>The probability-flow ODE is a continuous normalizing flow.</b> Its likelihood is exact via \(\tfrac{d}{dt}\log p_t(x_t)=-\nabla\!\cdot v\), but needs a divergence integral.</li>
+<li><b>The GAN critic is a density-ratio estimator:</b> \(D^*(x)=p_{\text{data}}/(p_{\text{data}}+p_G)\).</li>
+<li><b>Consistency models recover one-pass sampling</b> by learning the ODE flow map, the same object a GAN generator approximates, but trained by regression rather than an adversary.</li>
+</ul>
+</div>
+</div></section>
+
+<style>
+#f2{aspect-ratio:16/8;min-height:280px;background:var(--card);border-radius:14px;border:1.5px solid var(--line)}
+.ctl2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 24px;margin:0 0 12px}.ctl2 div{display:flex;gap:10px;align-items:center}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px}.res div{background:var(--card);border-radius:10px;padding:10px 14px;font-size:15px}.res b{font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:18px;height:3px;vertical-align:4px;margin-right:8px}
+</style>
+<section class="band" id="divergence" style="background:var(--card)"><div class="wrap">
+<h2>4. Which divergence: mode covering versus mode seeking</h2>
+<p>Likelihood-based families (AR, VAE, flows, diffusion through its ELBO) minimize the forward KL \(\mathrm{KL}(p_{\text{data}}\|p_\theta)=-\mathbb E_{p_{\text{data}}}\log p_\theta+\text{const}\). The original GAN minimizes Jensen–Shannon, and other adversarial or variational objectives can behave like the reverse KL \(\mathrm{KL}(p_\theta\|p_{\text{data}})\). When the model is too simple, the choice decides <em>which</em> error you get.</p>
+<div class="two" style="margin-bottom:8px">
+<div class="math">\[\mathrm{KL}(p\|q)=\int p\log\frac{p}{q}\quad\text{penalizes }q\approx0\text{ where }p>0\]</div>
+<div class="math">\[\mathrm{KL}(q\|p)=\int q\log\frac{q}{p}\quad\text{penalizes }q>0\text{ where }p\approx0\]</div>
+</div>
+<p>Below, a single Gaussian \(q\) is fitted to a two-mode \(p\) under each divergence by exhaustive search over its mean and width.</p>
+<div class="ctl2">
+<div><label for="s2d" style="white-space:nowrap">Mode gap</label><input type="range" id="s2d" min="0.5" max="4" step="0.05" value="3"><b id="s2dv" style="min-width:3ch">3.0</b></div>
+<div><label for="s2w" style="white-space:nowrap">Right-mode weight</label><input type="range" id="s2w" min="0.2" max="0.8" step="0.01" value="0.6"><b id="s2wv" style="min-width:3ch">0.60</b></div>
+</div>
+<div class="fig" id="f2"><canvas id="c2" aria-label="Two-mode data density with three Gaussian fits"></canvas></div>
+<div class="res">
+<div><span class="sw" id="sw0"></span>Forward KL (likelihood): <b id="r2a"></b></div>
+<div><span class="sw" id="sw1"></span>Reverse KL: <b id="r2b"></b></div>
+<div><span class="sw" id="sw2"></span>Jensen–Shannon (GAN): <b id="r2c"></b></div>
+</div>
+<p class="mut" id="cap2" style="margin-top:12px"></p>
+<div class="box pk" style="margin-top:8px"><b>For robotics this is the MSE story.</b> A behaviour-cloning policy trained with MSE is a fixed-variance Gaussian fitted by forward KL. With two valid ways to pass an obstacle, it outputs the average, which hits the obstacle. Every expressive family above exists to avoid that average.</div>
+</div></section>
+
+<style>
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.pair .fig{aspect-ratio:4/3;min-height:240px;background:var(--card);border-radius:14px;border:1.5px solid var(--line)}
+.stat{display:flex;justify-content:space-between;gap:8px;margin:8px 2px 0;font-size:15px}.stat b{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:600px){.pair{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="likelihood"><div class="wrap">
+<h2>5. What "exact likelihood" means: a 1-D normalizing flow</h2>
+<p>In 1-D the ideal flow is known in closed form: \(f^*=F_{\text{data}}^{-1}\circ\Phi\), the map that sends Gaussian quantiles to data quantiles. Here the flow is a monotone piecewise-linear spline that matches \(f^*\) at \(K\) knots. Its density follows exactly from the change of variables, \(q(x)=\varphi(z)\,/\,f'(z)\) with \(z=f^{-1}(x)\): wherever the map is steep, the density is spread thin.</p>
+<div class="ctl" style="margin:0 0 16px"><div class="grow" style="flex-basis:260px"><label for="k3" style="white-space:nowrap">Knots K</label><input type="range" id="k3" min="2" max="40" step="1" value="6"><b id="k3v" style="min-width:2ch">6</b></div></div>
+<div class="pair">
+<div><div class="fig"><canvas id="c3a" aria-label="Flow map from z to x"></canvas></div><div class="stat"><span>Map \(x=f(z)\): spline vs. ideal (dashed)</span></div></div>
+<div><div class="fig"><canvas id="c3b" aria-label="Data density and flow density"></canvas></div><div class="stat"><span>Density: data (green) vs. flow</span><b id="r3"></b></div></div>
+</div>
+<p class="mut" style="margin-top:14px">With \(K=2\) the flow is affine, so \(q\) is a single Gaussian (the forward-KL fit of section 4). Adding knots lowers the exact negative log-likelihood towards the data entropy. A VAE can only bound this number, a GAN or consistency model cannot report it, and diffusion and flow matching can compute it only through an ODE plus a divergence integral.</p>
+</div></section>
+
+<style>
+.code{position:relative;background:#04140d;color:#d8efe4;border-radius:14px;padding:20px 22px;margin:0 0 20px}
+.code pre{margin:0;font:14px/1.6 "JetBrains Mono",monospace}.code button{position:absolute;top:10px;right:10px;color:#d8efe4;border-color:#3d6b57;min-height:36px;font-size:14px}
+</style>
+<section class="band" id="code" style="background:var(--card)"><div class="wrap">
+<h2>6. Minimal losses, all eight</h2>
+<p>Each function returns the training loss for a batch <code>x</code> of shape <code>(B, d)</code>. The networks are placeholders; only the objectives differ.</p>
+<div class="code"><button class="cp">Copy</button><pre><code>import math, torch, torch.nn.functional as F
+
+def ar_loss(model, tokens):                  # tokens: (B, L) discretized x
+    logits = model(tokens[:, :-1])           # causal: predicts the next token
+    return F.cross_entropy(logits.flatten(0, 1), tokens[:, 1:].flatten())
+
+def vae_loss(enc, dec, x):
+    mu, logvar = enc(x)
+    z = mu + torch.randn_like(mu) * (0.5 * logvar).exp()   # reparameterization
+    rec = ((dec(z) - x) ** 2).sum(1)                         # -log p(x|z) + const
+    kl = 0.5 * (mu ** 2 + logvar.exp() - 1 - logvar).sum(1)
+    return (rec + kl).mean()                                 # = -ELBO
+
+def gan_losses(G, D, x, z_dim):
+    fake = G(torch.randn(x.shape[0], z_dim))
+    d_loss = F.softplus(-D(x)).mean() + F.softplus(D(fake.detach())).mean()
+    g_loss = F.softplus(-D(fake)).mean()                     # non-saturating G loss
+    return d_loss, g_loss
+
+def flow_loss(flow, x):                      # flow.inverse -> z, log|det dz/dx|
+    z, logdet = flow.inverse(x)
+    log_pz = -0.5 * (z ** 2).sum(1) - 0.5 * z.shape[1] * math.log(2 * math.pi)
+    return -(log_pz + logdet).mean()
+
+def ebm_loss(E, x, steps=30, eta=1e-2):      # negatives from short-run Langevin
+    xn = torch.randn_like(x)
+    for _ in range(steps):
+        xn.requires_grad_(True)
+        g, = torch.autograd.grad(E(xn).sum(), xn)
+        xn = (xn - eta * g + math.sqrt(2 * eta) * torch.randn_like(xn)).detach()
+    return E(x).mean() - E(xn).mean()        # push data down, negatives up
+
+def diffusion_loss(eps_net, x):              # VP path, t=0 noise -> t=1 data
+    t, eps = torch.rand(x.shape[0], 1), torch.randn_like(x)
+    xt = torch.sin(math.pi * t / 2) * x + torch.cos(math.pi * t / 2) * eps
+    return ((eps_net(xt, t) - eps) ** 2).mean()
+
+def fm_loss(v_net, x):
+    t, eps = torch.rand(x.shape[0], 1), torch.randn_like(x)
+    xt = (1 - t) * eps + t * x
+    return ((v_net(xt, t) - (x - eps)) ** 2).mean()
+
+def consistency_loss(f, f_ema, x, dt=0.02):  # consistency training, no teacher
+    t, eps = torch.rand(x.shape[0], 1) * (1 - dt), torch.randn_like(x)
+    xa = (1 - t) * eps + t * x               # two points on the same path
+    xb = (1 - t - dt) * eps + (t + dt) * x
+    with torch.no_grad():
+        target = f_ema(xb, t + dt)           # f(x, 1) = x built into f's parameterization
+    return ((f(xa, t) - target) ** 2).mean()</code></pre></div>
+<p>Sampling follows from the same objects: AR loops over positions; VAE, GAN, flow and consistency models make one forward pass; EBMs run Langevin with <code>E</code>; diffusion and flow matching integrate their field (see the <a href="/notes/diffusion-models/">diffusion</a> and <a href="/notes/flow-matching/">flow matching</a> notes).</p>
+</div></section>
+
+<section class="band" id="robotics"><div class="wrap">
+<h2>7. For robotics: which family for a policy</h2>
+<p>Demonstrations are multimodal and policies must run at control rate, so the trade-off is expressiveness versus calls per action. Each family has a representative policy:</p>
+<div class="wide"><table class="stack">
+<thead><tr><th>Family</th><th>Representative policy</th><th>What it buys</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>VAE (CVAE)</td><td><a href="https://arxiv.org/abs/2304.13705">ACT</a> (Zhao et al. 2023)</td><td>Action chunks with a style latent; one pass</td><td>Limited multimodality at test time (latent set to the prior mean)</td></tr>
+<tr><td>Autoregressive</td><td><a href="https://arxiv.org/abs/2206.11251">BeT</a> (Shafiullah et al. 2022)</td><td>Discretized action bins plus offsets capture several modes</td><td>Discretization; sequential decoding for long chunks</td></tr>
+<tr><td>Energy-based</td><td><a href="https://arxiv.org/abs/2109.00137">Implicit BC</a> (Florence et al. 2021)</td><td>Discontinuous, set-valued action maps</td><td>Sampling-based argmin at inference; unstable training</td></tr>
+<tr><td>Diffusion</td><td><a href="https://arxiv.org/abs/2303.04137">Diffusion Policy</a> (Chi et al. 2023)</td><td>Strong multimodality, stable training</td><td>Many denoising steps per chunk</td></tr>
+<tr><td>Flow matching</td><td><a href="https://arxiv.org/abs/2410.24164">π0</a> (Black et al. 2024)</td><td>Same expressiveness, fewer integration steps</td><td>Still multi-step</td></tr>
+<tr><td>Consistency</td><td><a href="https://arxiv.org/abs/2405.07503">Consistency Policy</a> (Prasad et al. 2024)</td><td>Distils a diffusion policy into one or a few steps</td><td>Needs a teacher; some quality loss</td></tr>
+<tr><td>Adversarial</td><td><a href="https://arxiv.org/abs/1606.03476">GAIL</a> (Ho and Ermon 2016)</td><td>Discriminator acts as a learned reward for imitation</td><td>On-policy RL inside the adversarial loop</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="cheat" style="background:var(--em);color:#04140d"><div class="wrap">
+<h2>8. Quick notes</h2>
+<div class="two">
+<div class="box" style="background:var(--bg);color:var(--ink);border-color:transparent">
+<h3>The five lines</h3>
+<div class="math">\[\textstyle\log p(x)=\sum_i\log p(x_i\mid x_{&lt;i})\]</div>
+<div class="math">\[\log p(x)\ge\mathbb E_q\log p(x|z)-\mathrm{KL}\big(q(z|x)\,\|\,p(z)\big)\]</div>
+<div class="math">\[\min_G\max_D\ \mathbb E\log D(x)+\mathbb E\log(1-D(G(z)))\]</div>
+<div class="math">\[\log p(x)=\log p_z(f^{-1}(x))+\log|\det\partial f^{-1}/\partial x|\]</div>
+<div class="math" style="margin:0">\[\mathcal L=\mathbb E\|v_\theta(x_t,t)-(x-\varepsilon)\|^2,\ \ x_t=(1-t)\varepsilon+tx\]</div>
+</div>
+<div class="box" style="background:var(--bg);color:var(--ink);border-color:transparent">
+<h3>The ideas in one breath</h3>
+<p>Every family learns noise-to-data, but pays in a different currency. AR and flows get exact likelihoods by constraining the factorization or the architecture. VAEs bound the likelihood, GANs drop it for an adversary, and EBMs leave it unnormalized and pay with MCMC. Diffusion and flow matching turn generation into stable regression on a path, paying with many sampling steps, and consistency models buy those steps back by learning the flow map. Forward-KL training covers modes; adversarial training may drop them.</p>
+<h3>Further reading</h3>
+<p style="margin:0"><a href="https://arxiv.org/abs/2103.04922">Bond-Taylor et al., Comparative review</a> · <a href="https://arxiv.org/abs/1312.6114">Kingma and Welling, VAE</a> · <a href="https://arxiv.org/abs/1406.2661">Goodfellow et al., GAN</a> · <a href="https://arxiv.org/abs/1912.02762">Papamakarios et al., Normalizing flows</a> · <a href="https://arxiv.org/abs/2011.13456">Song et al., Score SDEs</a> · <a href="https://arxiv.org/abs/2303.01469">Song et al., Consistency models</a></p>
+</div>
+</div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const gauss=()=>{const u=rnd()||1e-9,v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);const css=n=>{probe.style.color='var('+n+')';return getComputedStyle(probe).color||'#000'};
+function fit(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,c=cv.getContext('2d');cv.width=Math.max(1,r.width*d);cv.height=Math.max(1,r.height*d);c.setTransform(d,0,0,d,0,0);return{c,w:r.width,h:r.height}}
+function dot(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+const PINK='#e0567d',reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- viewer 1: five sampling mechanisms on one 8-mode mixture ---------- */
+const H=.25,H2=H*H,C=[];for(let k=0;k<8;k++){const a=k*Math.PI/4;C.push([2.6*Math.cos(a),2.6*Math.sin(a)])}
+const DATA=[];for(let i=0;i<120;i++){const c=C[i%8];DATA.push([c[0]+H*gauss(),c[1]+H*gauss()])}
+const FMs=t=>({a:t,s:1-t,da:1,ds:-1});
+const VPs=t=>({a:Math.sin(Math.PI*t/2),s:Math.cos(Math.PI*t/2),da:Math.PI/2*Math.cos(Math.PI*t/2),ds:-Math.PI/2*Math.sin(Math.PI*t/2)});
+/* exact velocity and score of x_t = a x + s eps, x ~ mixture of N(c_i, H^2 I) */
+function field(x,y,t,sc){const p=sc(t),a=p.a,s=p.s,V=a*a*H2+s*s;const L=new Float64Array(8);let m=-1e30;
+for(let i=0;i<8;i++){const dx=x-a*C[i][0],dy=y-a*C[i][1];L[i]=-(dx*dx+dy*dy)/(2*V);if(L[i]>m)m=L[i]}
+let Z=0,vx=0,vy=0,sx=0,sy=0;for(let i=0;i<8;i++){const w=Math.exp(L[i]-m);Z+=w;const dx=x-a*C[i][0],dy=y-a*C[i][1];
+const e1x=C[i][0]+a*H2/V*dx,e1y=C[i][1]+a*H2/V*dy,e0x=s/V*dx,e0y=s/V*dy;
+vx+=w*(p.da*e1x+p.ds*e0x);vy+=w*(p.da*e1y+p.ds*e0y);sx-=w*dx/V;sy-=w*dy/V}
+return[vx/Z,vy/Z,sx/Z,sy/Z]}
+const N1=300,E0=Array.from({length:N1},()=>[gauss(),gauss()]);
+function odeRun(K,sc,keep){return E0.map(p=>{let x=p[0],y=p[1];const fr=[[x,y]];for(let k=0;k<K;k++){const v=field(x,y,k/K,sc);x+=v[0]/K;y+=v[1]/K;if(keep)fr.push([x,y])}return keep?fr:[[p[0],p[1]],[x,y]]})}
+const FR={};
+/* autoregressive: x1 from its exact marginal, then x2 from the exact conditional p(x2 | x1) */
+FR.ar=E0.map(p=>{const i=Math.floor(rnd()*8),x=C[i][0]+H*p[0];let W=0;const w=C.map(c=>{const q=Math.exp(-((x-c[0])**2)/(2*H2));W+=q;return q});let u=rnd()*W,j=0;while(j<7&&(u-=w[j])>0)j++;const y=C[j][1]+H*p[1];return[[p[0],p[1]],[x,p[1]],[x,y]]});
+/* energy-based: unadjusted Langevin on E(x) = -log p_data(x) */
+{const K=120,eta=.004;FR.ebm=E0.map(p=>{let x=p[0],y=p[1];const fr=[[x,y]];for(let k=0;k<K;k++){const g=field(x,y,1,FMs);x+=eta*g[2]+Math.sqrt(2*eta)*gauss();y+=eta*g[3]+Math.sqrt(2*eta)*gauss();fr.push([x,y])}return fr})}
+/* diffusion: reverse SDE with diffusion coefficient g = sigma_t, same marginals as the PF-ODE */
+{const K=40;FR.dif=E0.map(p=>{let x=p[0],y=p[1];const fr=[[x,y]];for(let k=0;k<K;k++){const t=k/K,f=field(x,y,t,VPs),g=VPs(t).s,dt=1/K;x+=(f[0]+.5*g*g*f[2])*dt+g*Math.sqrt(dt)*gauss();y+=(f[1]+.5*g*g*f[3])*dt+g*Math.sqrt(dt)*gauss();fr.push([x,y])}return fr})}
+FR.fm=odeRun(8,FMs,true);
+FR.one=odeRun(200,FMs,false);
+const CAP={ar:'Autoregressive: 2 sequential calls for d = 2. The first sets x₁ from its marginal (particles slide sideways); the second sets x₂ from p(x₂ | x₁), which is bimodal when two modes share an x₁. Exact, but the call count grows with dimension.',
+ebm:'Energy + Langevin: 120 MCMC steps on the exact energy. Particles fall into the nearest basin and rarely leave it, so mode balance depends on where the chain started. In high dimensions this poor mixing is the main cost of EBMs.',
+dif:'Diffusion reverse SDE: 40 steps with the exact score. The injected noise corrects errors along the way but needs many small steps.',
+fm:'Flow ODE: 8 Euler steps of the exact flow-matching velocity. Deterministic and fairly straight, so few steps suffice.',
+one:'One-pass map: a single call sends each noise sample to the endpoint of its ODE path. A consistency model distils this map; GANs, flows and VAE decoders learn their own one-pass maps with other losses.'};
+let f1='fm',t1=0,play=false;
+function stats(P){let e=0;const cnt=new Array(8).fill(0);P.forEach(p=>{let b=1e9,j=0;C.forEach((c,i)=>{const q=Math.hypot(p[0]-c[0],p[1]-c[1]);if(q<b){b=q;j=i}});e+=b;cnt[j]++});return[e/P.length,cnt.filter(c=>c>=.03*P.length).length]}
+function draw1(){const cv=$('c1'),{c,w}=fit(cv),S=x=>(x+4)/8*w,Y=y=>(4-y)/8*w,ink=css('--ink'),em=css('--em'),line=css('--line');
+DATA.forEach(p=>dot(c,S(p[0]),Y(p[1]),2.3,em));
+const fr=FR[f1],K=fr[0].length-1,k=Math.round(t1*K);
+c.strokeStyle=line;c.lineWidth=.9;for(let i=0;i<N1;i+=3){c.beginPath();for(let j=0;j<=k;j++){const q=fr[i][j];j?c.lineTo(S(q[0]),Y(q[1])):c.moveTo(S(q[0]),Y(q[1]))}c.stroke()}
+const P=fr.map(r=>r[k]);P.forEach(p=>dot(c,S(p[0]),Y(p[1]),2.6,ink));
+c.fillStyle=css('--mut');c.font='600 14px "Schibsted Grotesk",sans-serif';c.fillText(k===0?'Start: Gaussian noise':k===K?'Done: '+K+' network call'+(K>1?'s':''):'Call '+k+' of '+K,12,22);
+const [e,m]=stats(P);$('r1n').textContent=k+' / '+K;$('r1e').textContent=e.toFixed(2)+' (real data 0.31)';$('r1m').textContent=m+' / 8';
+$('heroCap').textContent=CAP[f1];document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===f1))}
+$('t1').addEventListener('input',e=>{t1=+e.target.value;draw1()});
+function start1(){if(reduce){t1=1;$('t1').value=1;draw1();return}t1=0;$('t1').value=0;if(!play){play=true;$('p1').textContent='Pause';tick()}}
+document.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{f1=b.dataset.f;draw1();start1()}));
+function tick(){if(!play)return;t1=Math.min(1,t1+.004);$('t1').value=t1;draw1();if(t1>=1){play=false;$('p1').textContent='Play';return}requestAnimationFrame(tick)}
+$('p1').addEventListener('click',()=>{if(reduce){t1=1;$('t1').value=1;draw1();return}play=!play;$('p1').textContent=play?'Pause':'Play';if(play){if(t1>=1)t1=0;tick()}});
+new ResizeObserver(draw1).observe($('f1'));
+setTimeout(start1,600);
+
+/* ---------- viewer 2: forward KL vs reverse KL vs JS for a Gaussian fit ---------- */
+const G2=400,XL=-8,XR=8,DX=(XR-XL)/(G2-1),XS=Array.from({length:G2},(_,i)=>XL+i*DX),S2=.55;
+const npdf=(x,m,s)=>Math.exp(-((x-m)**2)/(2*s*s))/(s*Math.sqrt(2*Math.PI));
+let P2=[],fits=[];
+function kl(a,b){let s=0;for(let i=0;i<G2;i++)if(a[i]>1e-300)s+=a[i]*Math.log(a[i]/Math.max(b[i],1e-300));return s*DX}
+function js(a,b){const M=a.map((v,i)=>.5*(v+b[i]));return .5*kl(a,M)+.5*kl(b,M)}
+function search(obj){let best=[1e9,0,1];const grid=(m0,m1,dm,l0,l1,nl)=>{for(let m=m0;m<=m1+1e-9;m+=dm)for(let j=0;j<nl;j++){const s=Math.exp(l0+(l1-l0)*j/(nl-1)),q=XS.map(x=>npdf(x,m,s)),v=obj(q);if(v<best[0])best=[v,m,s]}};
+grid(-5,5,.2,Math.log(.2),Math.log(4),24);const [,m,s]=best;grid(m-.2,m+.2,.02,Math.log(s)-.15,Math.log(s)+.15,13);return best}
+function comp2(){const d=+$('s2d').value,w=+$('s2w').value;$('s2dv').textContent=d.toFixed(1);$('s2wv').textContent=w.toFixed(2);
+P2=XS.map(x=>(1-w)*npdf(x,-d/2,S2)+w*npdf(x,d/2,S2));
+const mean=w*d/2-(1-w)*d/2,vr=S2*S2+d*d/4-mean*mean;const qf=XS.map(x=>npdf(x,mean,Math.sqrt(vr)));
+const rb=search(q=>kl(q,P2)),jb=search(q=>js(P2,q));
+fits=[[kl(P2,qf),mean,Math.sqrt(vr)],rb,jb];
+const f=(r,lab)=>'mean '+r[1].toFixed(2)+', sd '+r[2].toFixed(2)+' · '+lab+' '+r[0].toFixed(3);
+$('r2a').textContent=f(fits[0],'KL');$('r2b').textContent=f(fits[1],'KL');$('r2c').textContent=f(fits[2],'JS');
+const cov=fits[1][2]>1.5*S2&&Math.abs(fits[1][1]-mean)<.3;
+$('cap2').textContent='Forward KL always matches the mean and variance, so it covers both modes and puts mass in the empty gap between them. '+(cov?'With modes this close, reverse KL also covers both.':'Reverse KL locks onto one mode and ignores the other: high-quality samples, missing diversity.')+' Jensen–Shannon lies in between: as the gap grows it switches from covering to seeking. Drag the mode gap to see the switch.';
+draw2()}
+function draw2(){const cv=$('c2'),{c,w,h}=fit(cv),X=x=>(x+6)/12*w,mx=Math.max(...P2)*1.15,Y=v=>h-22-v/mx*(h-40),ink=css('--ink'),em=css('--em'),mut=css('--mut'),line=css('--line');
+c.strokeStyle=line;c.beginPath();c.moveTo(0,Y(0));c.lineTo(w,Y(0));c.stroke();
+c.globalAlpha=.3;c.fillStyle=em;c.beginPath();c.moveTo(X(XS[0]),Y(0));XS.forEach((x,i)=>c.lineTo(X(x),Y(P2[i])));c.lineTo(X(XS[G2-1]),Y(0));c.fill();c.globalAlpha=1;
+c.strokeStyle=em;c.lineWidth=2;c.beginPath();XS.forEach((x,i)=>i?c.lineTo(X(x),Y(P2[i])):c.moveTo(X(x),Y(P2[i])));c.stroke();
+const cols=[ink,PINK,mut],dash=[[],[],[6,5]];
+fits.forEach((r,j)=>{c.strokeStyle=cols[j];c.lineWidth=2.4;c.setLineDash(dash[j]);c.beginPath();XS.forEach((x,i)=>{const v=npdf(x,r[1],r[2]);i?c.lineTo(X(x),Y(v)):c.moveTo(X(x),Y(v))});c.stroke()});c.setLineDash([]);
+['sw0','sw1','sw2'].forEach((id,j)=>{$(id).style.background=cols[j]})}
+['s2d','s2w'].forEach(id=>$(id).addEventListener('input',comp2));
+new ResizeObserver(draw2).observe($('f2'));
+
+/* ---------- viewer 3: 1-D spline flow, exact density by change of variables ---------- */
+const W3=[.35,.65],M3=[-1.8,1.4],S3=[.45,.6];
+function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+.3275911*x),y=1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return s*y}
+const Phi=x=>.5*(1+erf(x/Math.SQRT2)),phi=x=>Math.exp(-x*x/2)/Math.sqrt(2*Math.PI);
+const pd3=x=>W3[0]*npdf(x,M3[0],S3[0])+W3[1]*npdf(x,M3[1],S3[1]);
+const cdf3=x=>W3[0]*Phi((x-M3[0])/S3[0])+W3[1]*Phi((x-M3[1])/S3[1]);
+function Tstar(z){const u=Phi(z);let lo=-12,hi=12;for(let i=0;i<60;i++){const m=(lo+hi)/2;cdf3(m)<u?lo=m:hi=m}return(lo+hi)/2}
+const XG=Array.from({length:500},(_,i)=>-6+12*i/499),DX3=12/499,PG=XG.map(pd3);
+let H3=0;PG.forEach(p=>{if(p>1e-300)H3-=p*Math.log(p)*DX3});
+let KZ=[],KX=[],Q3=[];
+function flowDens(x){const n=KZ.length;let j;if(x<=KX[0])j=0;else if(x>=KX[n-1])j=n-2;else{j=0;while(j<n-2&&x>KX[j+1])j++}const sl=(KX[j+1]-KX[j])/(KZ[j+1]-KZ[j]),z=KZ[j]+(x-KX[j])/sl;return phi(z)/sl}
+function comp3(){const K=+$('k3').value;$('k3v').textContent=K;KZ=Array.from({length:K},(_,i)=>-3+6*i/(K-1));KX=KZ.map(Tstar);Q3=XG.map(flowDens);
+let ce=0;PG.forEach((p,i)=>{ce-=p*Math.log(Math.max(Q3[i],1e-300))*DX3});
+$('r3').textContent='NLL '+ce.toFixed(3)+' · data entropy '+H3.toFixed(3)+' nats';draw3()}
+function draw3(){const ink=css('--ink'),em=css('--em'),mut=css('--mut'),line=css('--line');
+{const {c,w,h}=fit($('c3a')),X=z=>(z+3.5)/7*w,Y=x=>h/2-x/4.2*(h/2-10);
+c.strokeStyle=line;c.lineWidth=1;c.beginPath();c.moveTo(0,Y(0));c.lineTo(w,Y(0));c.moveTo(X(0),0);c.lineTo(X(0),h);c.stroke();
+c.fillStyle=mut;c.font='13px "Schibsted Grotesk",sans-serif';c.fillText('z',w-14,Y(0)-6);c.fillText('x',X(0)+6,14);
+c.strokeStyle=mut;c.setLineDash([5,5]);c.lineWidth=1.6;c.beginPath();for(let z=-3.5;z<=3.5;z+=.05){const x=Tstar(z);z<=-3.49?c.moveTo(X(z),Y(x)):c.lineTo(X(z),Y(x))}c.stroke();c.setLineDash([]);
+const n=KZ.length,sl0=(KX[1]-KX[0])/(KZ[1]-KZ[0]),sl1=(KX[n-1]-KX[n-2])/(KZ[n-1]-KZ[n-2]);
+c.strokeStyle=ink;c.lineWidth=2.2;c.beginPath();c.moveTo(X(-3.5),Y(KX[0]+(-3.5-KZ[0])*sl0));KZ.forEach((z,i)=>c.lineTo(X(z),Y(KX[i])));c.lineTo(X(3.5),Y(KX[n-1]+(3.5-KZ[n-1])*sl1));c.stroke();
+KZ.forEach((z,i)=>dot(c,X(z),Y(KX[i]),3.4,PINK))}
+{const {c,w,h}=fit($('c3b')),X=x=>(x+4.5)/9*w,mx=Math.max(...PG,...Q3)*1.1,Y=v=>h-18-v/mx*(h-30);
+c.strokeStyle=line;c.beginPath();c.moveTo(0,Y(0));c.lineTo(w,Y(0));c.stroke();
+c.globalAlpha=.3;c.fillStyle=em;c.beginPath();c.moveTo(X(-6),Y(0));XG.forEach((x,i)=>c.lineTo(X(x),Y(PG[i])));c.lineTo(X(6),Y(0));c.fill();c.globalAlpha=1;
+c.strokeStyle=em;c.lineWidth=2;c.beginPath();XG.forEach((x,i)=>i?c.lineTo(X(x),Y(PG[i])):c.moveTo(X(x),Y(PG[i])));c.stroke();
+c.strokeStyle=ink;c.lineWidth=2.2;c.beginPath();XG.forEach((x,i)=>i?c.lineTo(X(x),Y(Q3[i])):c.moveTo(X(x),Y(Q3[i])));c.stroke()}}
+$('k3').addEventListener('input',comp3);
+new ResizeObserver(draw3).observe($('c3a'));
+
+comp2();comp3();
+document.querySelectorAll('.cp').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.nextElementSibling.textContent);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',1600)}));
+const redraw=()=>{draw1();draw2();draw3()};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);
+new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+</body>
+</html>
