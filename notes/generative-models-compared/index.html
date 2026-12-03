@@ -58,11 +58,11 @@ body.myst .mut{color:var(--mut)}body.myst code{font-family:menlo,consolas,"DejaV
 .scrim{position:fixed;inset:60px 0 0;background:rgba(0,0,0,.25);z-index:24;display:none}.scrim.open{display:block}
 /* page grid */
 .layout{display:grid;grid-template-columns:minmax(0,1fr);max-width:1240px;margin:0 auto;padding:0 max(3vw,16px)}
-@media(min-width:1180px){.layout{grid-template-columns:minmax(0,820px) 240px;gap:64px;justify-content:center}}
+@media(min-width:1000px){.layout{grid-template-columns:minmax(0,780px) 220px;gap:48px;justify-content:center}}
 .article{min-width:0;padding:26px 0 80px}
 .crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:15px;color:var(--mut);margin-bottom:22px}.crumbs a{color:var(--mut)!important;font-weight:400!important}.crumbs .cur{color:var(--ink)}
 .outline{display:none}
-@media(min-width:1180px){.outline{display:block;position:sticky;top:84px;align-self:start;max-height:calc(100vh - 100px);overflow-y:auto;padding:30px 0 30px}.itoc{display:none}}
+@media(min-width:1000px){.outline{display:block;position:sticky;top:84px;align-self:start;max-height:calc(100vh - 100px);overflow-y:auto;padding:30px 0 30px}.itoc{display:none}}
 .ol-h{font-size:13px;letter-spacing:.06em;font-weight:600;color:var(--ink);margin-bottom:10px;text-transform:uppercase}
 .olist{list-style:none;margin:0;padding:0;border-left:1px solid var(--line)}.olist li a{display:block;padding:4px 0 4px 14px;margin-left:-1px;border-left:2px solid transparent;color:var(--mut);font-weight:400;font-size:14.5px;line-height:1.45}
 .olist li a:hover{color:var(--ink);text-decoration:none}.olist li a.on{color:var(--ink);border-left-color:var(--ink);font-weight:500}.olist li.l3 a{padding-left:28px;font-size:13px}
@@ -131,7 +131,7 @@ body.myst .series{display:none}
 <div>
 <h1>Generative models compared: eight ways to turn noise into data</h1>
 <p>Every family learns \(p_\theta\approx p_{\text{data}}\). They differ in three choices: what the network outputs, which divergence the loss minimizes, and how many network calls one sample costs.</p>
-<details class="itoc" open><summary>Contents</summary><ol class="olist"><li class="l2"><a href="#problem">1 The problem every family solves</a></li><li class="l2"><a href="#families">2 Eight families, one equation each</a></li><li class="l2"><a href="#table">3 Side by side</a></li><li class="l3"><a href="#precise-connections">Precise connections</a></li><li class="l2"><a href="#divergence">4 Which divergence: mode covering versus mode seeking</a></li><li class="l2"><a href="#likelihood">5 What &quot;exact likelihood&quot; means: a 1-D normalizing flow</a></li><li class="l2"><a href="#code">6 Minimal losses, all eight</a></li><li class="l2"><a href="#robotics">7 For robotics: which family for a policy</a></li><li class="l2"><a href="#cheat">8 Quick notes</a></li><li class="l3"><a href="#the-five-lines">The five lines</a></li><li class="l3"><a href="#the-ideas-in-one-breath">The ideas in one breath</a></li><li class="l3"><a href="#further-reading">Further reading</a></li><li class="l3"><a href="#series">Series</a></li></ol></details>
+<details class="itoc" open><summary>Contents</summary><ol class="olist"><li class="l2"><a href="#problem">1 The problem every family solves</a></li><li class="l2"><a href="#families">2 Eight families, one equation each</a></li><li class="l2"><a href="#table">3 Side by side</a></li><li class="l2"><a href="#divergence">4 Which divergence: mode covering versus mode seeking</a></li><li class="l2"><a href="#likelihood">5 What &quot;exact likelihood&quot; means: a 1-D normalizing flow</a></li><li class="l2"><a href="#code">6 Minimal losses, all eight</a></li><li class="l2"><a href="#robotics">7 For robotics: which family for a policy</a></li><li class="l2"><a href="#cheat">8 Quick notes</a></li></ol></details>
 <ol class="howto">
 <li><b>Black dots</b> start as Gaussian noise. <b>Green dots</b> are the data they should end up on.</li>
 <li><b>Pick a mechanism.</b> Each button names the sampling mechanism and, underneath, the model families that use it. It replays from noise. Each jump of the dots is one network call; grey lines trace where they went.</li>
