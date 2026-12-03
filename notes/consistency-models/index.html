@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consistency model notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, precise study reference — a notebook you return to when lost
+   COLOUR and TYPE: white, emerald #00a86b, pale pink #ffd6e0, black; Schibsted Grotesk
+   LAYOUT: hero viewer, section links, numbered compartments, code, quick notes */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#e9f3ee);--mut:light-dark(#4a5550,#9bb3a8);--em:light-dark(#00a86b,#1fd18f);--emd:light-dark(#007a4d,#5fe3ad);--pk:light-dark(#ffd6e0,#3a1822);--pki:light-dark(#8a1f3d,#ffc2d1);--line:light-dark(#d9e2dd,#1d3329);--card:light-dark(#f4f8f6,#0a1f16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.1;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,34px)}h3{font-size:19px;font-weight:700}
+p{max-width:68ch;margin:0 0 1em}.mut{color:var(--mut)}a{color:var(--emd)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:260px;background:var(--card);border-radius:14px;border:1.5px solid var(--line)}.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere;font-family:"JetBrains Mono",monospace;font-size:.9em}html{scroll-padding-top:72px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button:focus-visible,input:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+input[type=range]{accent-color:var(--em);width:100%;min-height:44px}
+.math{overflow-x:auto;overflow-y:hidden;padding:4px 0;margin:0 0 1em}.box .math,.fam .math{font-size:15px}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero .fig{aspect-ratio:1/1;min-height:300px}
+.tag{display:inline-block;background:var(--pk);color:var(--pki);font-weight:700;font-size:14px;padding:4px 12px;border-radius:6px;margin-bottom:14px}
+.back{display:inline-block;color:var(--mut);text-decoration:none;font-size:15px;margin-bottom:12px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.ctl .grow{flex:1 1 220px;display:flex;gap:10px;align-items:center}.ctl label{white-space:nowrap;flex:none}.ctl .grow input{flex:1 1 auto;width:auto;min-width:60px}.mech button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:6px 14px;text-align:left;line-height:1.25;font-weight:700}.mech small{font-size:12.5px;font-weight:400;opacity:.8}.ctl b{font-variant-numeric:tabular-nums;min-width:3ch}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut);margin-top:10px}.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+.read{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;margin-top:10px}.read b{font-variant-numeric:tabular-nums}
+.howto{margin:0 0 14px;padding-left:1.3em;font-size:15.5px;max-width:60ch}.howto li{margin-bottom:6px}
+.cap{background:var(--pk);color:var(--pki);border-radius:10px;padding:12px 16px;font-size:15.5px;max-width:none}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);border-block:1.5px solid var(--line);background:var(--bg)}
+nav.scroll a{color:var(--ink);text-decoration:none;padding:10px 14px;border-radius:8px;font-weight:500;font-size:15px}nav.scroll a:hover{background:var(--card)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+.box{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:20px 22px}
+.box.em{background:var(--em);color:#04140d;border-color:var(--em)}.box.em a{color:#04140d}
+.box.pk{background:var(--pk);color:var(--pki);border-color:transparent}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}.pair .fig{aspect-ratio:4/3;min-height:220px}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.tri .fig{aspect-ratio:1/1;min-height:180px}
+.stat{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;margin:8px 2px 0;font-size:15px}.stat b{font-variant-numeric:tabular-nums}
+.wide{aspect-ratio:16/8;min-height:280px}
+table{border-collapse:collapse;width:100%;margin:8px 0 24px}th,td{text-align:left;padding:10px 12px;border-bottom:1.5px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--mut);font-weight:500}td:first-child{font-weight:700}
+.tbl{overflow-x:auto}
+.code{position:relative;background:#04140d;color:#d8efe4;border-radius:14px;padding:20px 22px;margin:0 0 20px}
+.code pre{margin:0;font:14px/1.6 "JetBrains Mono",monospace}.code button{position:absolute;top:10px;right:10px;color:#d8efe4;border-color:#3d6b57;min-height:36px;font-size:14px}
+.cheat{background:var(--em);color:#04140d}.cheat .box{background:var(--bg);color:var(--ink);border-color:transparent}
+.series{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.series a{font-size:14px;padding:6px 10px;border-radius:6px;background:var(--bg);color:var(--ink);text-decoration:none}
+@media(max-width:760px){.hero,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.pair,.tri{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'}};</script>
+</head>
+<body>
+<header class="band"><div class="wrap hero">
+<div>
+<a class="back" href="/notes/#generative-modeling">&larr; Blog</a><br>
+<span class="tag">Generative Modeling</span>
+<h1>Consistency models: jump to the end of the ODE in one call</h1>
+<p>A diffusion or flow model defines a deterministic ODE from noise to data. A consistency model learns the map \(f(x_t,t)\) from <em>any</em> point on such a path straight to the path's endpoint, so one network call replaces the whole solve.</p>
+<ol class="howto">
+<li><b>Grey curves</b> are exact ODE paths for a 1-D dataset, from noise at \(t=0\) (left) to data at \(t=1\) (right). One path is highlighted.</li>
+<li><b>Move t</b> along the highlighted path. The pink arrow is \(f(x_t,t)\): it always lands on the same endpoint. That is the self-consistency property.</li>
+<li><b>The inset</b> plots \(f(\cdot,t)\) for the current \(t\): a steep step function near \(t=0\), becoming the identity at \(t=1\).</li>
+</ol>
+<p class="cap" id="cap1"></p>
+</div>
+<div>
+<div class="fig" id="f1"><canvas id="c1" aria-label="ODE paths with the consistency function mapping points to endpoints"></canvas></div>
+<div class="ctl"><div class="grow"><label for="s1t">t</label><input type="range" id="s1t" min="0" max="0.99" step="0.01" value="0.3"><b id="s1tv"></b></div>
+<div class="grow"><label for="s1p">path</label><input type="range" id="s1p" min="0" max="29" step="1" value="12"><b id="s1pv"></b></div></div>
+<div class="read"><span>f(x_t, t) <b id="r1a"></b></span><span>Spread of f along the path <b id="r1b"></b></span></div>
+</div>
+</div></header>
+
+<nav class="scroll" aria-label="Sections"><a href="#problem">1. The problem</a><a href="#method">2. The method</a><a href="#compare">3. Versus alternatives</a><a href="#distill">4. What a student can reach</a><a href="#code">5. Code</a><a href="#robotics">6. For robotics</a><a href="#cheat">7. Quick notes</a></nav>
+
+<section class="band" id="problem"><div class="wrap">
+<h2>1. The problem it solves</h2>
+<div class="two">
+<div class="box"><h3>Before: great samples, many calls</h3>
+<p style="margin:0">Diffusion and flow matching sample by integrating an ODE or SDE, typically 10 to 1000 network calls. Fewer solver steps degrade quality fast because the paths curve. One-pass alternatives (GANs) need adversarial training.</p></div>
+<div class="box em"><h3>The consistency answer</h3>
+<p style="margin:0">The probability-flow ODE gives every noise sample a unique endpoint. Learn that solution map directly, enforcing only that points on the same path map to the same output, plus a boundary condition. Training is regression; sampling takes one call, and more calls can be spent for quality (Song et al. 2023).</p></div>
+</div>
+</div></section>
+
+<section class="band" id="method" style="background:var(--card)"><div class="wrap">
+<h2>2. The method, step by step</h2>
+<p>Time runs from noise at \(t=0\) to data at \(t=1\), with the flow-matching path \(x_t=(1-t)\varepsilon+t\,x\) and its ODE \(\dot x=v(x,t)\). Papers usually run time the other way.</p>
+<div class="two">
+<div>
+<h3>The consistency function</h3>
+<div class="math">\[f(x_t,t)=x_1\ \text{ where }x_s\text{ solves }\dot x_s=v(x_s,s)\text{ from }(x_t,t)\text{ to }s=1\]</div>
+<div class="math">\[\text{self-consistency: }f(x_t,t)=f(x_{t'},t')\ \text{on one path},\qquad\text{boundary: }f(x,1)=x\]</div>
+<h3>Build the boundary into the network</h3>
+<div class="math">\[f_\theta(x,t)=x+(1-t)\,F_\theta(x,t)\]</div>
+<p>At \(t=1\) this is the identity whatever \(F_\theta\) does. With \(F_\theta=v\) it is one Euler step to the end.</p>
+</div>
+<div>
+<h3>Consistency distillation (CD)</h3>
+<p>Take a point, move it one small step \(\Delta\) along a pretrained teacher's ODE, and make the student agree at both points:</p>
+<div class="math">\[\mathcal L_{\text{CD}}=\mathbb E\,d\Big(f_\theta(x_t,t),\ f_{\theta^-}\big(x_t+\Delta\,v_{\text{teacher}}(x_t,t),\,t+\Delta\big)\Big)\]</div>
+<p>\(\theta^-\) is a stop-gradient (often EMA) copy. Consistency training (CT) replaces the teacher step with the same \((x,\varepsilon)\) pair at the two times, needing no teacher.</p>
+<h3>Multistep sampling</h3>
+<div class="math">\[x\leftarrow f_\theta(\varepsilon,0);\quad x\leftarrow f_\theta\big((1-\tau_k)\varepsilon_k+\tau_kx,\ \tau_k\big),\ k=1,\dots\]</div>
+<p>Re-noise to an intermediate time and jump again: each extra call trades speed for quality.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="compare"><div class="wrap">
+<h2>3. How it differs from its alternatives</h2>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Aspect</th><th>Consistency model</th><th>Diffusion / flow matching</th><th>Rectified flow (reflow)</th><th>GAN</th></tr></thead>
+<tbody>
+<tr><td>Learns</td><td>The ODE's solution map</td><td>The ODE's velocity (or score)</td><td>A velocity whose paths are straightened by retraining on its own couplings</td><td>Some map from noise to data</td></tr>
+<tr><td>Calls per sample</td><td>1 to 4</td><td>About 10 to 1000</td><td>1 to a few once paths are straight</td><td>1</td></tr>
+<tr><td>Training</td><td>Regression to a moving target</td><td>Regression to a fixed target</td><td>Regression, repeated with new couplings</td><td>Adversarial game</td></tr>
+<tr><td>Trade compute for quality</td><td>Yes, multistep</td><td>Yes, more steps</td><td>Yes, more steps</td><td>No</td></tr>
+</tbody></table></div>
+<div class="box pk"><b>Precise relation.</b> If \(F_\theta\) equals the velocity \(v\), the parameterization \(x+(1-t)F_\theta\) is a single Euler step to \(t=1\); exact only when paths are straight. Consistency models learn the correction that makes one step exact on curved paths, while rectified flow instead changes the paths until one Euler step suffices.</div>
+</div></section>
+
+<section class="band" id="distill" style="background:var(--card)"><div class="wrap">
+<h2>4. What a distilled student can reach</h2>
+<p>An idealized student that fits its consistency-distillation targets exactly, with an Euler teacher on a grid of \(N\) steps, reproduces the teacher's \(N\)-step Euler solution in one call. So the training grid sets the student's quality. Extra sampling calls can help a coarse student, but not reliably: try N = 2 with 1, 2 and 3 calls. "Spread" is the mean distance from each sample to its nearest mode centre; the data's own value is 0.31, and lower means samples have collapsed onto the centres. The teacher here is the exact flow-matching velocity of an 8-mode mixture.</p>
+<div class="ctl" style="margin:0 0 14px"><div class="grow"><label for="s2n">teacher steps N</label><input type="range" id="s2n" min="1" max="40" step="1" value="3"><b id="s2nv"></b></div>
+<div class="grow"><label for="s2s">sampling calls</label><input type="range" id="s2s" min="1" max="4" step="1" value="1"><b id="s2sv"></b></div></div>
+<div class="pair">
+<div><div class="fig"><canvas id="c2a" aria-label="Consistency student samples"></canvas></div><div class="stat"><span>Student, <b id="r2n"></b> call(s)</span><b id="r2a"></b></div></div>
+<div><div class="fig"><canvas id="c2b" aria-label="Teacher ODE samples with as many calls"></canvas></div><div class="stat"><span>Teacher ODE with the same calls</span><b id="r2b"></b></div></div>
+</div>
+<p class="mut" id="cap2" style="margin-top:12px"></p>
+</div></section>
+
+<section class="band" id="code"><div class="wrap">
+<h2>5. Minimal training and sampling code</h2>
+<div class="code"><button class="cp">Copy</button><pre><code>import copy, torch
+
+def f(net, x, t):                               # boundary f(x, 1) = x built in
+    return x + (1 - t) * net(x, t)
+
+ema = copy.deepcopy(net).requires_grad_(False)
+
+def cd_loss(net, ema, teacher_v, x, N=18):       # consistency distillation
+    k = torch.randint(0, N, (x.shape[0], 1))
+    t, dt = k / N, 1.0 / N
+    eps = torch.randn_like(x)
+    xt = (1 - t) * eps + t * x
+    with torch.no_grad():
+        x_next = xt + dt * teacher_v(xt, t)       # one teacher ODE step
+        target = f(ema, x_next, t + dt)
+    return ((f(net, xt, t) - target) ** 2).mean()
+
+def ema_update(ema, net, mu=0.999):
+    for pe, p in zip(ema.parameters(), net.parameters()):
+        pe.mul_(mu).add_(p.detach(), alpha=1 - mu)
+
+@torch.no_grad()
+def sample(net, n, d, taus=(0.0, 0.5, 0.75)):
+    x = f(net, torch.randn(n, d), torch.zeros(n, 1))           # one call
+    for tau in taus[1:]:                                       # optional extra calls
+        t = torch.full((n, 1), tau)
+        x = f(net, (1 - t) * torch.randn(n, d) + t * x, t)
+    return x</code></pre></div>
+<p>For consistency training without a teacher, replace <code>x_next</code> by <code>(1 - t - dt) * eps + (t + dt) * x</code>: the same noise and data at the later time.</p>
+</div></section>
+
+<section class="band" id="robotics" style="background:var(--card)"><div class="wrap">
+<h2>6. For robotics</h2>
+<p>Control rate is the reason to care. <a href="https://arxiv.org/abs/2405.07503">Consistency Policy</a> (Prasad et al. 2024) distils a Diffusion Policy into a one- or few-step policy for robots with limited onboard compute, reporting an order-of-magnitude faster inference than the fastest alternative they compare against, at competitive success rates. Multistep sampling gives a dial between latency and action quality at deployment time, without retraining.</p>
+</div></section>
+
+<section class="band cheat" id="cheat"><div class="wrap">
+<h2>7. Quick notes</h2>
+<div class="two">
+<div class="box"><h3>The four lines</h3>
+<div class="math">\[f(x_t,t)=f(x_{t'},t')\ \text{on one ODE path}\]</div>
+<div class="math">\[f_\theta(x,t)=x+(1-t)F_\theta(x,t)\]</div>
+<div class="math">\[\mathcal L=\mathbb E\,d\big(f_\theta(x_t,t),\,f_{\theta^-}(\hat x_{t+\Delta},t+\Delta)\big)\]</div>
+<div class="math" style="margin:0">\[x\leftarrow f_\theta\big((1-\tau)\varepsilon+\tau x,\ \tau\big)\]</div>
+</div>
+<div class="box"><h3>The ideas in one breath</h3>
+<p>The probability-flow ODE assigns every noise sample one endpoint. Learn the map from any point of a path to that endpoint, constrained only by agreement between neighbouring points and the identity at the data end. Distilling from a teacher caps quality at the teacher's discretization; training directly avoids the teacher. One call by default, more calls when you want more quality.</p>
+<h3>Further reading</h3>
+<p><a href="https://arxiv.org/abs/2303.01469">Song et al., Consistency models</a> · <a href="https://arxiv.org/abs/2310.14189">Song and Dhariwal, Improved consistency training</a> · <a href="https://arxiv.org/abs/2410.11081">Lu and Song, Continuous-time CMs</a> · <a href="https://arxiv.org/abs/2209.03003">Liu et al., Rectified flow</a> · <a href="https://arxiv.org/abs/2405.07503">Prasad et al., Consistency Policy</a></p>
+<h3>Series</h3>
+<div class="series"><a href="/notes/generative-modeling-math/">What they all solve</a><a href="/notes/generative-models-compared/">Compared</a><a href="/notes/autoregressive-models/">AR</a><a href="/notes/variational-autoencoders/">VAE</a><a href="/notes/generative-adversarial-networks/">GAN</a><a href="/notes/normalizing-flows/">Flows</a><a href="/notes/energy-based-models/">EBM</a><a href="/notes/diffusion-models/">Diffusion</a><a href="/notes/flow-matching/">Flow matching</a></div>
+</div>
+</div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const gauss=()=>{const u=rnd()||1e-9,v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color='var('+n+')';return getComputedStyle(probe).color||'#000'};
+function fit(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,c=cv.getContext('2d');cv.width=Math.max(1,r.width*d);cv.height=Math.max(1,r.height*d);c.setTransform(d,0,0,d,0,0);return{c,w:r.width,h:r.height}}
+function dot(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+function poly(c,xs,ys,col,lw,dash){c.strokeStyle=col;c.lineWidth=lw||2;c.setLineDash(dash||[]);c.beginPath();for(let i=0;i<xs.length;i++)i?c.lineTo(xs[i],ys[i]):c.moveTo(xs[i],ys[i]);c.stroke();c.setLineDash([])}
+function label(c,t,x,y,col,size,weight){c.fillStyle=col;c.font=(weight||500)+' '+(size||13)+'px "Schibsted Grotesk",sans-serif';c.fillText(t,x,y)}
+const PINK='#e0567d',reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const npdf=(x,m,s)=>Math.exp(-((x-m)**2)/(2*s*s))/(s*Math.sqrt(2*Math.PI));
+function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+.3275911*x),y=1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return s*y}
+const Phi=x=>.5*(1+erf(x/Math.SQRT2)),phi=x=>Math.exp(-x*x/2)/Math.sqrt(2*Math.PI);
+const DRAW=[];function watch(el,f){DRAW.push(f);new ResizeObserver(()=>f()).observe(el)}
+function seg(sel,cb){const bs=document.querySelectorAll(sel);bs.forEach(b=>b.addEventListener('click',()=>{bs.forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b)}))}
+
+/* viewer 1: exact 1-D flow-matching ODE paths and the consistency function */
+const D1=[-2.3,-1.9,-1.6,1.7,2.1,2.5],h1=.12;
+function v1(x,t){const V=t*t*h1*h1+(1-t)*(1-t);let m=-1e30;const L=D1.map(c=>{const l=-((x-t*c)**2)/(2*V);if(l>m)m=l;return l});let Z=0,v=0;
+L.forEach((l,i)=>{const w=Math.exp(l-m),d=x-t*D1[i];Z+=w;v+=w*((D1[i]+t*h1*h1/V*d)-(1-t)/V*d)});return v/Z}
+const KS=400;function flowTo1(x,t){const k0=Math.round(t*KS);for(let k=k0;k<KS;k++)x+=v1(x,k/KS)/KS;return x}
+const NPATH=30,PATHS=Array.from({length:NPATH},(_,i)=>{const u=(i+.5)/NPATH;let lo=-6,hi=6;for(let r=0;r<50;r++){const m=(lo+hi)/2;Phi(m)<u?lo=m:hi=m}let x=(lo+hi)/2;const a=[x];for(let k=0;k<KS;k++){x+=v1(x,k/KS)/KS;a.push(x)}return a});
+let t1=.3,pi=12,INS=[];
+function comp1(){INS=[];for(let i=0;i<=60;i++){const x=-3.2+6.4*i/60;INS.push([x,flowTo1(x,t1)])}draw1()}
+function draw1(){if(!INS.length)return;const {c,w,h}=fit($('c1')),ink=css('--ink'),em=css('--em'),mut=css('--mut'),line=css('--line'),pad=26,X=t=>pad+t*(w-2*pad-10),Y=x=>h/2-x/3.4*(h/2-18);
+c.strokeStyle=line;c.beginPath();c.moveTo(X(0),Y(0));c.lineTo(X(1),Y(0));c.stroke();
+c.globalAlpha=.55;PATHS.forEach((p,i)=>{if(i!==pi)poly(c,p.map((_,k)=>X(k/KS)),p.map(Y),mut,1)});c.globalAlpha=1;
+const P=PATHS[pi];poly(c,P.map((_,k)=>X(k/KS)),P.map(Y),ink,2.4);D1.forEach(d=>dot(c,X(1)+6,Y(d),3.5,em));
+const k=Math.round(t1*KS),xt=P[k],f=flowTo1(xt,t1);
+c.strokeStyle=PINK;c.lineWidth=2;c.setLineDash([6,4]);c.beginPath();c.moveTo(X(t1),Y(xt));c.lineTo(X(1),Y(f));c.stroke();c.setLineDash([]);dot(c,X(t1),Y(xt),6,PINK);dot(c,X(1),Y(f),5,PINK);
+label(c,'t = 0  noise',X(0),h-6,mut,12);label(c,'data  t = 1',X(1)-62,h-6,mut,12);
+/* inset: f(., t) */
+const iw=Math.min(150,w*.3),ih=iw*.8,ix=w*.52,iy=h/2-ih/2;c.fillStyle=css('--bg');c.fillRect(ix,iy,iw,ih);c.strokeStyle=line;c.strokeRect(ix,iy,iw,ih);
+const IX=x=>ix+(x+3.2)/6.4*iw,IY=y=>iy+ih/2-y/3.4*(ih/2-6);poly(c,INS.map(p=>IX(p[0])),INS.map(p=>IY(p[1])),PINK,1.8);c.globalAlpha=.4;poly(c,[IX(-3.2),IX(3.2)],[IY(-3.2),IY(3.2)],mut,1,[3,3]);c.globalAlpha=1;
+label(c,'f(x_t, t) vs x_t',ix+6,iy+14,mut,11);
+let lo=1e9,hi=-1e9;for(const tt of [0,.2,.4,.6,.8,.95]){const kk=Math.round(tt*KS),ff=flowTo1(P[kk],tt);lo=Math.min(lo,ff);hi=Math.max(hi,ff)}
+$('r1a').textContent=f.toFixed(3);$('r1b').textContent=(hi-lo).toExponential(1);$('s1tv').textContent=t1.toFixed(2);$('s1pv').textContent=pi;
+$('cap1').textContent='At t = '+t1.toFixed(2)+', the point x_t = '+xt.toFixed(2)+' maps to '+f.toFixed(2)+'. Starting the ODE from any other time on the same path lands on the same value (spread '+(hi-lo).toExponential(1)+', integration error only). A consistency model is trained to output this number in one call.'}
+$('s1t').addEventListener('input',e=>{t1=+e.target.value;comp1()});$('s1p').addEventListener('input',e=>{pi=+e.target.value;draw1()});
+watch($('f1'),draw1);comp1();
+
+/* viewer 2: idealized CD student = N-step Euler map of the teacher; multistep re-noising */
+const H=.25,H2=H*H,C=[];for(let k=0;k<8;k++){const a=k*Math.PI/4;C.push([2.6*Math.cos(a),2.6*Math.sin(a)])}
+function vel(x,y,t){const V=t*t*H2+(1-t)*(1-t);let m=-1e30;const L=C.map(c=>{const l=-((x-t*c[0])**2+(y-t*c[1])**2)/(2*V);if(l>m)m=l;return l});let Z=0,vx=0,vy=0;
+L.forEach((l,i)=>{const w=Math.exp(l-m),dx=x-t*C[i][0],dy=y-t*C[i][1];Z+=w;vx+=w*((C[i][0]+t*H2/V*dx)-(1-t)/V*dx);vy+=w*((C[i][1]+t*H2/V*dy)-(1-t)/V*dy)});return[vx/Z,vy/Z]}
+function eulerMap(x,y,t,N){let k=Math.round(t*N);let tt=t;while(k<N){const tn=(k+1)/N,v=vel(x,y,tt);x+=(tn-tt)*v[0];y+=(tn-tt)*v[1];tt=tn;k++}return[x,y]}
+const N2=300,E0=Array.from({length:N2},()=>[gauss(),gauss()]),EK=[1,2,3].map(()=>Array.from({length:N2},()=>[gauss(),gauss()])),TAUS=[0,.5,.75,.9];
+let NT=3,SC=1,SA=[],SB=[];
+function stats(P){let e=0;const cnt=new Array(8).fill(0);P.forEach(p=>{let b=1e9,j=0;C.forEach((c,i)=>{const d=Math.hypot(p[0]-c[0],p[1]-c[1]);if(d<b){b=d;j=i}});e+=b;if(b<1)cnt[j]++});return'spread '+(e/P.length).toFixed(2)+' (data 0.31) · modes '+cnt.filter(n=>n>=.03*P.length).length+'/8'}
+function comp2(){SA=E0.map((z,i)=>{let p=eulerMap(z[0],z[1],0,NT);for(let s=1;s<SC;s++){const tau=TAUS[s],e=EK[s-1][i];p=eulerMap((1-tau)*e[0]+tau*p[0],(1-tau)*e[1]+tau*p[1],tau,NT)}return p});
+SB=E0.map(z=>eulerMap(z[0],z[1],0,SC));
+$('s2nv').textContent=NT;$('s2sv').textContent=SC;$('r2n').textContent=SC;$('r2a').textContent=stats(SA);$('r2b').textContent=stats(SB);
+$('cap2').textContent='The student was distilled from an Euler teacher with N = '+NT+' steps, so one student call reproduces the teacher\'s '+NT+'-step solution'+(NT>SC?', which is better than the teacher run with only '+SC+' call'+(SC>1?'s':'')+' (right).':'.')+(SC>1?' Re-noising to t = '+TAUS.slice(1,SC).join(', ')+' and jumping again spends '+SC+' calls in total.':'')+' Larger N during distillation is what lets one call approach the exact ODE endpoint.';draw2()}
+function paint(id,P){const {c,w,h}=fit($(id)),S=Math.min(w,h),X=v=>w/2+v/4*S/2,Y=v=>h/2-v/4*S/2,em=css('--em'),ink=css('--ink');C.forEach(cc=>{c.globalAlpha=.25;dot(c,X(cc[0]),Y(cc[1]),H*S/8*2.2,em)});c.globalAlpha=1;P.forEach(p=>dot(c,X(p[0]),Y(p[1]),2.2,ink))}
+function draw2(){if(!SA.length)return;paint('c2a',SA);paint('c2b',SB)}
+$('s2n').addEventListener('input',e=>{NT=+e.target.value;comp2()});$('s2s').addEventListener('input',e=>{SC=+e.target.value;comp2()});
+watch($('c2a'),draw2);comp2();
+
+document.querySelectorAll('.cp').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.nextElementSibling.textContent);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',1600)}));
+const redrawAll=()=>DRAW.forEach(f=>f());
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redrawAll);
+new MutationObserver(redrawAll).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+</body>
+</html>

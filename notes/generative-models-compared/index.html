@@ -41,6 +41,7 @@ input[type=range]{accent-color:var(--em);width:100%;min-height:44px}
 .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.ctl .grow{flex:1 1 180px;display:flex;gap:10px;align-items:center}
 .key{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut);margin-top:10px}.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
 .howto{margin:0 0 14px;padding-left:1.3em;font-size:15.5px;max-width:60ch}.howto li{margin-bottom:6px}.cap{background:var(--pk);color:var(--pki);border-radius:10px;padding:12px 16px;font-size:15.5px}
+.mech button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:6px 14px;text-align:left;line-height:1.25;font-weight:700}.mech small{font-size:12.5px;font-weight:400;opacity:.8}
 .read{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;margin-top:10px}.read b{font-variant-numeric:tabular-nums}
 @media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -52,19 +53,19 @@ input[type=range]{accent-color:var(--em);width:100%;min-height:44px}
 <p>Every family learns \(p_\theta\approx p_{\text{data}}\). They differ in three choices: what the network outputs, which divergence the loss minimizes, and how many network calls one sample costs.</p>
 <ol class="howto">
 <li><b>Black dots</b> start as Gaussian noise. <b>Green dots</b> are the data they should end up on.</li>
-<li><b>Pick a mechanism.</b> It replays from noise. Each jump of the dots is one network call; grey lines trace where they went.</li>
+<li><b>Pick a mechanism.</b> Each button names the sampling mechanism and, underneath, the model families that use it. It replays from noise. Each jump of the dots is one network call; grey lines trace where they went.</li>
 <li><b>Compare</b> how many calls each needs, and the readout below: distance to the nearest mode and how many of the 8 modes get samples.</li>
 </ol>
 <p class="cap" id="heroCap"></p>
 </div>
 <div>
 <div class="fig" id="f1"><canvas id="c1" aria-label="Particles sampled from an eight-mode ring by different mechanisms"></canvas></div>
-<div class="ctl" role="group" aria-label="Sampling mechanism">
-<button data-f="ar">Autoregressive</button>
-<button data-f="ebm">Energy + Langevin</button>
-<button data-f="dif">Diffusion SDE</button>
-<button data-f="fm" aria-pressed="true">Flow ODE</button>
-<button data-f="one">One-pass map</button>
+<div class="ctl mech" role="group" aria-label="Sampling mechanism">
+<button data-f="ar">Sequential<small>Autoregressive</small></button>
+<button data-f="ebm">Langevin MCMC<small>Energy-based model</small></button>
+<button data-f="dif">Reverse SDE<small>Diffusion (DDPM, score SDE)</small></button>
+<button data-f="fm" aria-pressed="true">ODE<small>Flow matching · diffusion ODE (DDIM)</small></button>
+<button data-f="one">One-pass map<small>GAN · normalizing flow · VAE decoder · consistency</small></button>
 </div>
 <div class="ctl">
 <button id="p1" aria-label="Play">Play</button>
@@ -305,6 +306,8 @@ def consistency_loss(f, f_ema, x, dt=0.02):  # consistency training, no teacher
 <p>Every family learns noise-to-data, but pays in a different currency. AR and flows get exact likelihoods by constraining the factorization or the architecture. VAEs bound the likelihood, GANs drop it for an adversary, and EBMs leave it unnormalized and pay with MCMC. Diffusion and flow matching turn generation into stable regression on a path, paying with many sampling steps, and consistency models buy those steps back by learning the flow map. Forward-KL training covers modes; adversarial training may drop them.</p>
 <h3>Further reading</h3>
 <p style="margin:0"><a href="https://arxiv.org/abs/2103.04922">Bond-Taylor et al., Comparative review</a> · <a href="https://arxiv.org/abs/1312.6114">Kingma and Welling, VAE</a> · <a href="https://arxiv.org/abs/1406.2661">Goodfellow et al., GAN</a> · <a href="https://arxiv.org/abs/1912.02762">Papamakarios et al., Normalizing flows</a> · <a href="https://arxiv.org/abs/2011.13456">Song et al., Score SDEs</a> · <a href="https://arxiv.org/abs/2303.01469">Song et al., Consistency models</a></p>
+<h3>Series</h3>
+<p style="margin:0"><a href="/notes/generative-modeling-math/">What they all solve</a> · <a href="/notes/autoregressive-models/">Autoregressive</a> · <a href="/notes/variational-autoencoders/">VAE</a> · <a href="/notes/generative-adversarial-networks/">GAN</a> · <a href="/notes/normalizing-flows/">Normalizing flows</a> · <a href="/notes/energy-based-models/">EBM</a> · <a href="/notes/diffusion-models/">Diffusion</a> · <a href="/notes/flow-matching/">Flow matching</a> · <a href="/notes/consistency-models/">Consistency</a></p>
 </div>
 </div>
 </div></section>
@@ -342,11 +345,11 @@ FR.ar=E0.map(p=>{const i=Math.floor(rnd()*8),x=C[i][0]+H*p[0];let W=0;const w=C.
 {const K=40;FR.dif=E0.map(p=>{let x=p[0],y=p[1];const fr=[[x,y]];for(let k=0;k<K;k++){const t=k/K,f=field(x,y,t,VPs),g=VPs(t).s,dt=1/K;x+=(f[0]+.5*g*g*f[2])*dt+g*Math.sqrt(dt)*gauss();y+=(f[1]+.5*g*g*f[3])*dt+g*Math.sqrt(dt)*gauss();fr.push([x,y])}return fr})}
 FR.fm=odeRun(8,FMs,true);
 FR.one=odeRun(200,FMs,false);
-const CAP={ar:'Autoregressive: 2 sequential calls for d = 2. The first sets x₁ from its marginal (particles slide sideways); the second sets x₂ from p(x₂ | x₁), which is bimodal when two modes share an x₁. Exact, but the call count grows with dimension.',
-ebm:'Energy + Langevin: 120 MCMC steps on the exact energy. Particles fall into the nearest basin and rarely leave it, so mode balance depends on where the chain started. In high dimensions this poor mixing is the main cost of EBMs.',
-dif:'Diffusion reverse SDE: 40 steps with the exact score. The injected noise corrects errors along the way but needs many small steps.',
-fm:'Flow ODE: 8 Euler steps of the exact flow-matching velocity. Deterministic and fairly straight, so few steps suffice.',
-one:'One-pass map: a single call sends each noise sample to the endpoint of its ODE path. A consistency model distils this map; GANs, flows and VAE decoders learn their own one-pass maps with other losses.'};
+const CAP={ar:'Sequential sampling (autoregressive models, e.g. PixelCNN, GPT, BeT): 2 sequential calls for d = 2. The first sets x₁ from its marginal (particles slide sideways); the second sets x₂ from p(x₂ | x₁), which is bimodal when two modes share an x₁. Exact, but the call count grows with dimension.',
+ebm:'Langevin MCMC (energy-based models, e.g. Implicit BC): 120 MCMC steps on the exact energy. Particles fall into the nearest basin and rarely leave it, so mode balance depends on where the chain started. In high dimensions this poor mixing is the main cost of EBMs.',
+dif:'Reverse SDE (diffusion: DDPM, score SDE, Diffusion Policy): 40 steps with the exact score. The injected noise corrects errors along the way but needs many small steps.',
+fm:'ODE (flow matching, rectified flow, and diffusion sampled with its probability-flow ODE / DDIM): 8 Euler steps of the exact flow-matching velocity. Deterministic and fairly straight, so few steps suffice.',
+one:'One-pass map (GAN generator, normalizing flow, VAE decoder, consistency model): a single call sends each noise sample to its final position. Shown here is the ODE endpoint map, which a consistency model distils; a GAN, flow or VAE decoder learns its own map of the same kind with a different loss (adversarial, exact likelihood, ELBO).'};
 let f1='fm',t1=0,play=false;
 function stats(P){let e=0;const cnt=new Array(8).fill(0);P.forEach(p=>{let b=1e9,j=0;C.forEach((c,i)=>{const q=Math.hypot(p[0]-c[0],p[1]-c[1]);if(q<b){b=q;j=i}});e+=b;cnt[j]++});return[e/P.length,cnt.filter(c=>c>=.03*P.length).length]}
 function draw1(){const cv=$('c1'),{c,w}=fit(cv),S=x=>(x+4)/8*w,Y=y=>(4-y)/8*w,ink=css('--ink'),em=css('--em'),line=css('--line');

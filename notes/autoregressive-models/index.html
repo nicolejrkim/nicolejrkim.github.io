@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autoregressive models notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, precise study reference — a notebook you return to when lost
+   COLOUR and TYPE: white, emerald #00a86b, pale pink #ffd6e0, black; Schibsted Grotesk
+   LAYOUT: hero viewer, section links, numbered compartments, code, quick notes */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#e9f3ee);--mut:light-dark(#4a5550,#9bb3a8);--em:light-dark(#00a86b,#1fd18f);--emd:light-dark(#007a4d,#5fe3ad);--pk:light-dark(#ffd6e0,#3a1822);--pki:light-dark(#8a1f3d,#ffc2d1);--line:light-dark(#d9e2dd,#1d3329);--card:light-dark(#f4f8f6,#0a1f16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.1;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,34px)}h3{font-size:19px;font-weight:700}
+p{max-width:68ch;margin:0 0 1em}.mut{color:var(--mut)}a{color:var(--emd)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:260px;background:var(--card);border-radius:14px;border:1.5px solid var(--line)}.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere;font-family:"JetBrains Mono",monospace;font-size:.9em}html{scroll-padding-top:72px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button:focus-visible,input:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+input[type=range]{accent-color:var(--em);width:100%;min-height:44px}
+.math{overflow-x:auto;overflow-y:hidden;padding:4px 0;margin:0 0 1em}.box .math,.fam .math{font-size:15px}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero .fig{aspect-ratio:1/1;min-height:300px}
+.tag{display:inline-block;background:var(--pk);color:var(--pki);font-weight:700;font-size:14px;padding:4px 12px;border-radius:6px;margin-bottom:14px}
+.back{display:inline-block;color:var(--mut);text-decoration:none;font-size:15px;margin-bottom:12px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.ctl .grow{flex:1 1 220px;display:flex;gap:10px;align-items:center}.ctl label{white-space:nowrap;flex:none}.ctl .grow input{flex:1 1 auto;width:auto;min-width:60px}.mech button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:6px 14px;text-align:left;line-height:1.25;font-weight:700}.mech small{font-size:12.5px;font-weight:400;opacity:.8}.ctl b{font-variant-numeric:tabular-nums;min-width:3ch}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut);margin-top:10px}.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+.read{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;margin-top:10px}.read b{font-variant-numeric:tabular-nums}
+.howto{margin:0 0 14px;padding-left:1.3em;font-size:15.5px;max-width:60ch}.howto li{margin-bottom:6px}
+.cap{background:var(--pk);color:var(--pki);border-radius:10px;padding:12px 16px;font-size:15.5px;max-width:none}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);border-block:1.5px solid var(--line);background:var(--bg)}
+nav.scroll a{color:var(--ink);text-decoration:none;padding:10px 14px;border-radius:8px;font-weight:500;font-size:15px}nav.scroll a:hover{background:var(--card)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+.box{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:20px 22px}
+.box.em{background:var(--em);color:#04140d;border-color:var(--em)}.box.em a{color:#04140d}
+.box.pk{background:var(--pk);color:var(--pki);border-color:transparent}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}.pair .fig{aspect-ratio:4/3;min-height:220px}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.tri .fig{aspect-ratio:1/1;min-height:180px}
+.stat{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;margin:8px 2px 0;font-size:15px}.stat b{font-variant-numeric:tabular-nums}
+.wide{aspect-ratio:16/8;min-height:280px}
+table{border-collapse:collapse;width:100%;margin:8px 0 24px}th,td{text-align:left;padding:10px 12px;border-bottom:1.5px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--mut);font-weight:500}td:first-child{font-weight:700}
+.tbl{overflow-x:auto}
+.code{position:relative;background:#04140d;color:#d8efe4;border-radius:14px;padding:20px 22px;margin:0 0 20px}
+.code pre{margin:0;font:14px/1.6 "JetBrains Mono",monospace}.code button{position:absolute;top:10px;right:10px;color:#d8efe4;border-color:#3d6b57;min-height:36px;font-size:14px}
+.cheat{background:var(--em);color:#04140d}.cheat .box{background:var(--bg);color:var(--ink);border-color:transparent}
+.series{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.series a{font-size:14px;padding:6px 10px;border-radius:6px;background:var(--bg);color:var(--ink);text-decoration:none}
+@media(max-width:760px){.hero,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.pair,.tri{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'}};</script>
+</head>
+<body>
+<header class="band"><div class="wrap hero">
+<div>
+<a class="back" href="/notes/#generative-modeling">&larr; Blog</a><br>
+<span class="tag">Generative Modeling</span>
+<h1>Autoregressive models: one coordinate at a time</h1>
+<p>Write the joint density as a product of conditionals, \(p(x)=\prod_i p(x_i\mid x_{&lt;i})\), and let one network predict each conditional. Training is plain cross-entropy with an exact likelihood. Sampling costs one network call per coordinate.</p>
+<ol class="howto">
+<li><b>The heatmap</b> is an 8-mode 2-D distribution, cut into bins. The bars below it show \(p(x_1)\); the bars on the right show \(p(x_2\mid x_1)\) for the highlighted column.</li>
+<li><b>Sample x₁</b>, then <b>sample x₂</b>: two calls give one exact sample. Move the x₁ slider to see how the conditional changes.</li>
+<li><b>Temperature</b> rescales every conditional. Draw 300 samples at low and high temperature and compare.</li>
+</ol>
+<p class="cap" id="cap1"></p>
+</div>
+<div>
+<div class="fig" id="f1"><canvas id="c1" aria-label="Binned 2-D distribution with marginal and conditional bars"></canvas></div>
+<div class="ctl"><button id="b1a">Sample x₁</button><button id="b1b">Sample x₂</button><button id="b1c">Draw 300</button><button id="b1d">Clear</button></div>
+<div class="ctl"><div class="grow"><label for="s1x">x₁ bin</label><input type="range" id="s1x" min="0" max="23" step="1" value="12"><b id="s1xv">12</b></div>
+<div class="grow"><label for="s1t">temperature τ</label><input type="range" id="s1t" min="0.3" max="2" step="0.05" value="1"><b id="s1tv">1.00</b></div></div>
+<div class="read"><span>Network calls <b id="r1n">0</b></span><span>log p of last sample <b id="r1l">–</b></span><span>Samples on a mode <b id="r1m">–</b></span></div>
+</div>
+</div></header>
+
+<nav class="scroll" aria-label="Sections"><a href="#problem">1. The problem</a><a href="#method">2. The method</a><a href="#compare">3. Versus alternatives</a><a href="#bins">4. Factorization and bins</a><a href="#code">5. Code</a><a href="#robotics">6. For robotics</a><a href="#cheat">7. Quick notes</a></nav>
+
+<section class="band" id="problem"><div class="wrap">
+<h2>1. The problem it solves</h2>
+<div class="two">
+<div class="box"><h3>Before: one density for everything</h3>
+<p style="margin:0">A flexible density in \(d\) dimensions needs a normalizing constant over all of \(\mathbb R^d\) (or all \(K^d\) discrete configurations). That sum is intractable, and simple normalized families such as a Gaussian or a small mixture cannot capture structure like images, text or multimodal actions.</p></div>
+<div class="box em"><h3>The autoregressive answer</h3>
+<p style="margin:0">The chain rule is exact for any distribution. Each factor \(p(x_i\mid x_{&lt;i})\) is one-dimensional, so it can be a softmax over bins, a mixture or a Gaussian, and it normalizes trivially. The joint is then normalized automatically, and the likelihood is a sum of \(d\) easy terms.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="method" style="background:var(--card)"><div class="wrap">
+<h2>2. The method, step by step</h2>
+<div class="two">
+<div>
+<h3>Factorize with the chain rule</h3>
+<div class="math">\[p_\theta(x)=\prod_{i=1}^{d}p_\theta(x_i\mid x_{&lt;i}),\qquad \log p_\theta(x)=\sum_{i=1}^{d}\log p_\theta(x_i\mid x_{&lt;i})\]</div>
+<h3>Share one network with a causal mask</h3>
+<p>A masked network (MADE, PixelCNN, or a causal transformer) computes all \(d\) conditionals in <em>one</em> forward pass during training, because every true prefix \(x_{&lt;i}\) is available. This is teacher forcing.</p>
+<div class="math">\[\mathcal L(\theta)=-\mathbb E_{x\sim p_{\text{data}}}\sum_{i=1}^{d}\log p_\theta(x_i\mid x_{&lt;i})\]</div>
+</div>
+<div>
+<h3>Sample sequentially</h3>
+<div class="math">\[x_1\sim p_\theta(x_1),\quad x_2\sim p_\theta(x_2\mid x_1),\ \dots,\ x_d\sim p_\theta(x_d\mid x_{&lt;d})\]</div>
+<p>Each step needs the previous outputs, so sampling takes \(d\) network calls (fewer with KV caching per call, but still sequential).</p>
+<h3>Temperature</h3>
+<div class="math">\[p_\tau(x_i\mid x_{&lt;i})\propto p_\theta(x_i\mid x_{&lt;i})^{1/\tau}\]</div>
+<p>\(\tau&lt;1\) sharpens each conditional (higher quality, less diversity); \(\tau&gt;1\) flattens it. The product of tempered conditionals is <em>not</em> \(p^{1/\tau}\) of the joint.</p>
+<h3>Continuous data: discretize</h3>
+<p>With bins of width \(\Delta\) per dimension, \(\log p_{\text{cont}}(x)\approx\log P(\text{bin}(x))-d\log\Delta\). Section 4 shows this converging.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="compare"><div class="wrap">
+<h2>3. How it differs from its alternatives</h2>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Aspect</th><th>Autoregressive</th><th>Diffusion / flow matching</th><th>MSE regression</th></tr></thead>
+<tbody>
+<tr><td>Multimodal outputs</td><td>Yes, through each conditional</td><td>Yes</td><td>No: averages the modes</td></tr>
+<tr><td>Likelihood</td><td>Exact, one forward pass</td><td>Bound, or ODE plus divergence integral</td><td>Gaussian likelihood with fixed variance</td></tr>
+<tr><td>Calls per sample</td><td>\(d\) (or number of tokens), sequential</td><td>Number of solver steps, each over all of \(x\)</td><td>1</td></tr>
+<tr><td>Native data type</td><td>Discrete tokens</td><td>Continuous vectors</td><td>Continuous vectors</td></tr>
+<tr><td>Errors at sampling time</td><td>Accumulate: each step conditions on its own earlier samples</td><td>Solver error, spread over all dimensions</td><td>None beyond the averaging</td></tr>
+</tbody></table></div>
+<div class="box pk"><b>Precise relation.</b> Any distribution has an exact autoregressive factorization, for any ordering. What differs between orderings is how hard the conditionals are to learn. Diffusion can be read as an autoregressive model over <em>noise levels</em> instead of coordinates: each step predicts a slightly cleaner \(x\) given a noisier one.</div>
+</div></section>
+
+<section class="band" id="bins" style="background:var(--card)"><div class="wrap">
+<h2>4. Why the conditionals matter, and what binning costs</h2>
+<p>Three models of the same 2-D distribution, all on the same grid. The exact autoregressive model reproduces it. Dropping the dependence on \(x_1\) leaves \(p(x_1)\,p(x_2)\): its KL to the data equals the mutual information \(I(x_1;x_2)\). A single Gaussian (the MSE solution) misses every mode. KL is measured in bits over the bins.</p>
+<div class="ctl" style="margin:0 0 14px"><div class="grow" style="flex-basis:260px"><label for="s2b">Bins per axis</label><input type="range" id="s2b" min="6" max="48" step="1" value="16"><b id="s2bv">16</b></div></div>
+<div class="tri">
+<div><div class="fig"><canvas id="c2a" aria-label="Exact autoregressive model"></canvas></div><div class="stat"><span>Autoregressive (exact)</span><b id="r2a"></b></div></div>
+<div><div class="fig"><canvas id="c2b" aria-label="Independent factorization"></canvas></div><div class="stat"><span>p(x₁) p(x₂), no dependence</span><b id="r2b"></b></div></div>
+<div><div class="fig"><canvas id="c2c" aria-label="Single Gaussian"></canvas></div><div class="stat"><span>Single Gaussian (MSE)</span><b id="r2c"></b></div></div>
+</div>
+<p class="mut" id="cap2" style="margin-top:14px"></p>
+</div></section>
+
+<section class="band" id="code"><div class="wrap">
+<h2>5. Minimal training and sampling code</h2>
+<div class="code"><button class="cp">Copy</button><pre><code>import torch, torch.nn as nn, torch.nn.functional as F
+
+def to_bins(x, lo, hi, n):                      # continuous (B, d) -> bin indices
+    return ((x - lo) / (hi - lo) * n).long().clamp(0, n - 1)
+
+class TinyAR(nn.Module):
+    def __init__(self, n_bins, d, h=256):
+        super().__init__()
+        self.start = n_bins                         # extra token: "nothing yet"
+        self.emb = nn.Embedding(n_bins + 1, h)
+        self.pos = nn.Parameter(torch.zeros(d, h))
+        layer = nn.TransformerEncoderLayer(h, 4, 4 * h, batch_first=True)
+        self.tf = nn.TransformerEncoder(layer, 2)
+        self.out = nn.Linear(h, n_bins)
+
+    def forward(self, tok):                         # tok: (B, d)
+        inp = torch.cat([torch.full_like(tok[:, :1], self.start), tok[:, :-1]], 1)
+        mask = nn.Transformer.generate_square_subsequent_mask(tok.shape[1])
+        h = self.tf(self.emb(inp) + self.pos, mask=mask, is_causal=True)
+        return self.out(h)                          # logits of x_i given x_&lt;i
+
+# training: all d conditionals in one pass (teacher forcing)
+tok = to_bins(x, -4.0, 4.0, 64)
+loss = F.cross_entropy(model(tok).flatten(0, 1), tok.flatten())
+
+# sampling: d sequential calls
+@torch.no_grad()
+def sample(model, n, d, tau=1.0):
+    tok = torch.zeros(n, d, dtype=torch.long)
+    for i in range(d):
+        p = (model(tok)[:, i] / tau).softmax(-1)
+        tok[:, i] = torch.multinomial(p, 1).squeeze(1)
+    return tok</code></pre></div>
+<p>Output \(i\) only sees the start token and <code>tok[:, :i]</code>, so the placeholder zeros at positions \(\ge i\) never leak into it.</p>
+</div></section>
+
+<section class="band" id="robotics" style="background:var(--card)"><div class="wrap">
+<h2>6. For robotics</h2>
+<p>Treat each action dimension (or each timestep of an action chunk) as a token. The conditionals handle multimodality, and the policy reuses language-model infrastructure.</p>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Policy</th><th>Tokens</th><th>Note</th></tr></thead>
+<tbody>
+<tr><td><a href="https://arxiv.org/abs/2206.11251">BeT</a> (Shafiullah et al. 2022)</td><td>k-means action bins plus a continuous offset</td><td>Captures several demonstrated modes with a GPT backbone</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2307.15818">RT-2</a> (Brohan et al. 2023)</td><td>Each action dimension discretized into bins and written as text tokens</td><td>Lets a vision-language model output actions directly</td></tr>
+</tbody></table></div>
+<p>Costs to keep in mind: decoding is sequential, so a long action chunk at a high control rate is slow; bin width limits precision; and sampled actions feed back as conditioning, so early mistakes propagate.</p>
+</div></section>
+
+<section class="band cheat" id="cheat"><div class="wrap">
+<h2>7. Quick notes</h2>
+<div class="two">
+<div class="box"><h3>The four lines</h3>
+<div class="math">\[\log p(x)=\textstyle\sum_i\log p(x_i\mid x_{&lt;i})\]</div>
+<div class="math">\[\mathcal L=-\mathbb E\textstyle\sum_i\log p_\theta(x_i\mid x_{&lt;i})\]</div>
+<div class="math">\[p_\tau(x_i\mid x_{&lt;i})\propto p_\theta(x_i\mid x_{&lt;i})^{1/\tau}\]</div>
+<div class="math" style="margin:0">\[\log p_{\text{cont}}(x)\approx\log P(\text{bin})-d\log\Delta\]</div>
+</div>
+<div class="box"><h3>The ideas in one breath</h3>
+<p>The chain rule turns one intractable \(d\)-dimensional density into \(d\) easy one-dimensional ones, each a softmax over bins. Training sees all of them at once through a causal mask, so it is cheap and exact. Sampling must go one coordinate at a time, which is the price. Conditionals give multimodality; temperature trades diversity for quality; discretization connects it to continuous data.</p>
+<h3>Further reading</h3>
+<p><a href="https://arxiv.org/abs/1502.03509">Germain et al., MADE</a> · <a href="https://arxiv.org/abs/1601.06759">van den Oord et al., PixelRNN</a> · <a href="https://arxiv.org/abs/1609.03499">van den Oord et al., WaveNet</a> · <a href="https://arxiv.org/abs/1706.03762">Vaswani et al., Transformer</a> · <a href="https://arxiv.org/abs/2206.11251">Shafiullah et al., BeT</a></p>
+<h3>Series</h3>
+<div class="series"><a href="/notes/generative-modeling-math/">What they all solve</a><a href="/notes/generative-models-compared/">Compared</a><a href="/notes/variational-autoencoders/">VAE</a><a href="/notes/generative-adversarial-networks/">GAN</a><a href="/notes/normalizing-flows/">Flows</a><a href="/notes/energy-based-models/">EBM</a><a href="/notes/diffusion-models/">Diffusion</a><a href="/notes/flow-matching/">Flow matching</a><a href="/notes/consistency-models/">Consistency</a></div>
+</div>
+</div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const gauss=()=>{const u=rnd()||1e-9,v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color='var('+n+')';return getComputedStyle(probe).color||'#000'};
+function fit(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,c=cv.getContext('2d');cv.width=Math.max(1,r.width*d);cv.height=Math.max(1,r.height*d);c.setTransform(d,0,0,d,0,0);return{c,w:r.width,h:r.height}}
+function dot(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+function poly(c,xs,ys,col,lw,dash){c.strokeStyle=col;c.lineWidth=lw||2;c.setLineDash(dash||[]);c.beginPath();for(let i=0;i<xs.length;i++)i?c.lineTo(xs[i],ys[i]):c.moveTo(xs[i],ys[i]);c.stroke();c.setLineDash([])}
+function label(c,t,x,y,col,size,weight){c.fillStyle=col;c.font=(weight||500)+' '+(size||13)+'px "Schibsted Grotesk",sans-serif';c.fillText(t,x,y)}
+const PINK='#e0567d',reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const npdf=(x,m,s)=>Math.exp(-((x-m)**2)/(2*s*s))/(s*Math.sqrt(2*Math.PI));
+function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+.3275911*x),y=1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return s*y}
+const Phi=x=>.5*(1+erf(x/Math.SQRT2)),phi=x=>Math.exp(-x*x/2)/Math.sqrt(2*Math.PI);
+const DRAW=[];function watch(el,f){DRAW.push(f);new ResizeObserver(()=>f()).observe(el)}
+function seg(sel,cb){const bs=document.querySelectorAll(sel);bs.forEach(b=>b.addEventListener('click',()=>{bs.forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b)}))}
+
+/* 8-mode ring mixture, binned exactly via Gaussian CDFs */
+const H=.35,CEN=[];for(let k=0;k<8;k++){const a=k*Math.PI/4;CEN.push([2.6*Math.cos(a),2.6*Math.sin(a)])}
+function binGrid(B){const D=8/B,G=[];for(let i=0;i<B;i++){G.push(new Float64Array(B))}
+for(const [cx,cy] of CEN){const px=[],py=[];for(let i=0;i<B;i++){const a=-4+i*D;px.push(Phi((a+D-cx)/H)-Phi((a-cx)/H));py.push(Phi((a+D-cy)/H)-Phi((a-cy)/H))}
+for(let i=0;i<B;i++)for(let j=0;j<B;j++)G[i][j]+=px[i]*py[j]/8}
+let Z=0;G.forEach(r=>r.forEach(v=>Z+=v));G.forEach(r=>{for(let j=0;j<B;j++)r[j]/=Z});return G}
+function temper(p,t){const q=p.map(v=>Math.pow(v,1/t)),s=q.reduce((a,b)=>a+b,0);return q.map(v=>v/s)}
+function draw(p){let u=rnd(),i=0;while(i<p.length-1&&(u-=p[i])>0)i++;return i}
+
+/* viewer 1 */
+const B1=24,D1=8/B1,G1=binGrid(B1),M1=G1.map(r=>r.reduce((a,b)=>a+b,0)),C1=G1.map((r,i)=>Array.from(r,v=>v/M1[i]));
+let sel=12,tau=1,last=null,calls=0,pts=[],have1=false;
+function draw1(){const {c,w,h}=fit($('c1')),S=Math.min(w,h),m=S*.76,cell=m/B1,em=css('--em'),ink=css('--ink'),mut=css('--mut'),line=css('--line');
+let mx=0;G1.forEach(r=>r.forEach(v=>{if(v>mx)mx=v}));
+for(let i=0;i<B1;i++)for(let j=0;j<B1;j++){c.globalAlpha=Math.min(1,G1[i][j]/mx*.9);c.fillStyle=em;c.fillRect(i*cell,m-(j+1)*cell,cell+.5,cell+.5)}c.globalAlpha=1;
+c.strokeStyle=ink;c.lineWidth=2;c.strokeRect(sel*cell,0,cell,m);
+const pm=temper(M1,tau),pc=temper(C1[sel],tau),bh=S*.2,bw=S*.2;let a=Math.max(...pm),b=Math.max(...pc);
+for(let i=0;i<B1;i++){c.fillStyle=i===sel?ink:mut;const hh=pm[i]/a*(bh-18);c.fillRect(i*cell+1,m+6+(bh-18-hh),cell-2,hh)}
+for(let j=0;j<B1;j++){c.fillStyle=pink();const ww=pc[j]/b*(bw-12);c.fillRect(m+6,m-(j+1)*cell+1,ww,cell-2)}
+label(c,'p(x₁)',4,S-4,mut,12);label(c,'p(x₂ | x₁)',m+6,12,mut,12);
+c.strokeStyle=line;c.lineWidth=1;c.strokeRect(0,0,m,m);
+pts.forEach(p=>dot(c,(p[0]+.5+p[2]*.8)*cell,m-(p[1]+.5+p[3]*.8)*cell,2.2,ink));
+if(last){c.strokeStyle=PINK;c.lineWidth=2.5;c.strokeRect(last[0]*cell+1,m-(last[1]+1)*cell+1,cell-2,cell-2)}
+$('s1xv').textContent=sel;$('s1tv').textContent=tau.toFixed(2);$('r1n').textContent=calls}
+function pink(){return PINK}
+function onMode(i,j){const x=-4+(i+.5)*D1,y=-4+(j+.5)*D1;return CEN.some(c=>Math.hypot(x-c[0],y-c[1])<.9)}
+$('b1a').addEventListener('click',()=>{sel=draw(temper(M1,tau));$('s1x').value=sel;calls=1;have1=true;last=null;$('r1l').textContent='–';
+$('cap1').textContent='Call 1 drew x₁ from p(x₁): bin '+sel+'. The pink bars now show p(x₂ | x₁) for that column. Press "Sample x₂" for call 2.';draw1()});
+$('b1b').addEventListener('click',()=>{const j=draw(temper(C1[sel],tau));const l1=Math.log(temper(M1,tau)[sel]),l2=Math.log(temper(C1[sel],tau)[j]);last=[sel,j];pts.push([sel,j,rnd()-.5,rnd()-.5]);calls=have1?2:calls+1;have1=false;
+$('r1l').textContent=l1.toFixed(2)+' + '+l2.toFixed(2)+' = '+(l1+l2).toFixed(2)+' nats';
+$('cap1').textContent='Call 2 drew x₂ = bin '+j+' from the conditional of column '+sel+'. Its log-probability is exactly the sum of the two conditional log-probabilities: that is the whole likelihood computation.';draw1()});
+$('b1c').addEventListener('click',()=>{pts=[];let on=0;const pm=temper(M1,tau);for(let k=0;k<300;k++){const i=draw(pm),j=draw(temper(C1[i],tau));pts.push([i,j,rnd()-.5,rnd()-.5]);if(onMode(i,j))on++}last=null;calls=2;
+$('r1m').textContent=Math.round(on/3)+'%';$('cap1').textContent='300 samples, 2 calls each, at τ = '+tau.toFixed(2)+'. '+(tau<.8?'Low temperature concentrates samples on the most likely bins: crisper, but less of the spread of each mode survives.':tau>1.2?'High temperature flattens every conditional, so samples leak into the empty space between modes.':'At τ = 1 the samples follow the data distribution exactly.');draw1()});
+$('b1d').addEventListener('click',()=>{pts=[];last=null;calls=0;$('r1m').textContent='–';$('r1l').textContent='–';draw1()});
+$('s1x').addEventListener('input',e=>{sel=+e.target.value;draw1()});
+$('s1t').addEventListener('input',e=>{tau=+e.target.value;draw1()});
+$('cap1').textContent='Column '+sel+' is highlighted. Two modes share some columns, so the pink conditional p(x₂ | x₁) can be bimodal: one softmax handles that without any special machinery.';
+watch($('f1'),draw1);
+
+/* viewer 2 */
+let B2=16,S2={};
+function comp2(){const G=binGrid(B2),D=8/B2,m1=G.map(r=>r.reduce((a,b)=>a+b,0)),m2=G[0].map((_,j)=>G.reduce((a,r)=>a+r[j],0));
+const ind=G.map((r,i)=>Array.from(r,(_,j)=>m1[i]*m2[j]));
+const v=H*H+2.6*2.6/2,sd=Math.sqrt(v),g1=Array.from({length:B2},(_,i)=>Phi((-4+(i+1)*D)/sd)-Phi((-4+i*D)/sd));let gz=0;g1.forEach(a=>g1.forEach(b=>gz+=a*b));
+const gau=G.map((r,i)=>Array.from(r,(_,j)=>g1[i]*g1[j]/gz));
+const kl=(P,Q)=>{let s=0;for(let i=0;i<B2;i++)for(let j=0;j<B2;j++)if(P[i][j]>1e-300)s+=P[i][j]*Math.log2(P[i][j]/Math.max(Q[i][j],1e-300));return s};
+let Hd=0;G.forEach(r=>r.forEach(p=>{if(p>1e-300)Hd-=p*Math.log2(p)}));
+S2={G,ind,gau,Hd,D};
+$('s2bv').textContent=B2;
+$('r2a').textContent='KL 0 bits';$('r2b').textContent='KL '+kl(G,ind).toFixed(2)+' bits';$('r2c').textContent='KL '+kl(G,gau).toFixed(2)+' bits';
+const hc=Hd+2*Math.log2(D);
+$('cap2').textContent='With '+B2+' bins per axis (width '+D.toFixed(2)+'), the discrete entropy is '+Hd.toFixed(2)+' bits. Adding 2·log₂Δ gives '+hc.toFixed(2)+' bits as the continuous estimate; it approaches the true differential entropy ('+HTRUE.toFixed(2)+' bits) as the bins shrink. The KL of the independent model settles near 0.84 bits as the bins shrink: that is the mutual information between x₁ and x₂, which very coarse bins partly hide.';
+draw2()}
+let HTRUE=0;{const N=240,dx=8/N;for(let i=0;i<N;i++)for(let j=0;j<N;j++){const x=-4+(i+.5)*dx,y=-4+(j+.5)*dx;let p=0;for(const [cx,cy] of CEN)p+=npdf(x,cx,H)*npdf(y,cy,H)/8;if(p>1e-300)HTRUE-=p*Math.log2(p)*dx*dx}}
+function paint(id,P){const {c,w,h}=fit($(id)),S=Math.min(w,h),cell=S/B2,em=css('--em');let mx=0;P.forEach(r=>r.forEach(v=>{if(v>mx)mx=v}));
+for(let i=0;i<B2;i++)for(let j=0;j<B2;j++){c.globalAlpha=Math.min(1,P[i][j]/mx);c.fillStyle=em;c.fillRect((w-S)/2+i*cell,S-(j+1)*cell,cell+.5,cell+.5)}c.globalAlpha=1}
+function draw2(){if(!S2.G)return;paint('c2a',S2.G);paint('c2b',S2.ind);paint('c2c',S2.gau)}
+$('s2b').addEventListener('input',e=>{B2=+e.target.value;comp2()});
+watch($('c2a'),draw2);comp2();
+
+document.querySelectorAll('.cp').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.nextElementSibling.textContent);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',1600)}));
+const redrawAll=()=>DRAW.forEach(f=>f());
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redrawAll);
+new MutationObserver(redrawAll).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+</body>
+</html>
