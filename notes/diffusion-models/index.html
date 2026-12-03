@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diffusion models notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, precise study reference — a notebook you return to when lost
+   IDEA: a medicine-box style reference card: labelled compartments, one per concept
+   PICTURE: two moons dissolving into Gaussian noise and being denoised back, large at the top
+   COLOUR and TYPE: white, emerald #00a86b, pale pink #ffd6e0, black; Schibsted Grotesk
+   LAYOUT: hero viewer, section links, then compartments: problem, method, score/SDE, comparison, sampling, guidance, code, robotics, cheat sheet */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#e9f3ee);--mut:light-dark(#4a5550,#9bb3a8);--em:light-dark(#00a86b,#1fd18f);--emd:light-dark(#007a4d,#5fe3ad);--pk:light-dark(#ffd6e0,#3a1822);--pki:light-dark(#8a1f3d,#ffc2d1);--line:light-dark(#d9e2dd,#1d3329);--card:light-dark(#f4f8f6,#0a1f16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.1;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,34px)}h3{font-size:19px;font-weight:700}
+p{max-width:68ch;margin:0 0 1em}.mut{color:var(--mut)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:340px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere;font-family:"JetBrains Mono",monospace;font-size:.9em}html{scroll-padding-top:72px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button:focus-visible,input:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+input[type=range]{accent-color:var(--em);width:100%;min-height:44px}
+.math{overflow-x:auto;overflow-y:hidden;padding:4px 0;margin:0 0 1em}
+a{color:var(--emd)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'}};</script>
+</head>
+<body>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero .fig{aspect-ratio:1/1;min-height:300px;background:var(--card);border-radius:14px;border:1.5px solid var(--line)}
+.tag{display:inline-block;background:var(--pk);color:var(--pki);font-weight:700;font-size:14px;padding:4px 12px;border-radius:6px;margin-bottom:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.ctl .grow{flex:1 1 180px;display:flex;gap:10px;align-items:center}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut);margin-top:10px}.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+.read{font-variant-numeric:tabular-nums;font-size:15px;margin-top:8px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="band"><div class="wrap hero">
+<div>
+<a href="/notes/#generative-modeling" style="display:inline-block;color:var(--mut);text-decoration:none;font-size:15px;margin-bottom:12px">&larr; Study notes &middot; Generative Modeling</a><br>
+<span class="tag">Personal study notes</span>
+<h1>Diffusion models: destroy data with noise, learn to undo it</h1>
+<p>A fixed forward process adds Gaussian noise until the data is pure noise. A network learns to predict that noise, which is the same as learning the score \(\nabla_x\log p_t(x)\). Sampling runs the process backwards, one small denoising step at a time.</p>
+<p class="mut" id="heroCap"></p>
+</div>
+<div>
+<div class="fig" id="f1"><canvas id="c1" aria-label="Particles noised from two moons into a Gaussian, or denoised back"></canvas></div>
+<div class="ctl">
+<button id="m1f" aria-pressed="false">Forward: noising</button>
+<button id="m1r" aria-pressed="true">Reverse: DDPM sampling</button>
+<button id="p1" aria-label="Play">Play</button>
+<div class="grow"><label for="t1">t</label><input type="range" id="t1" min="0" max="1" step="0.005" value="1"><b id="t1v" style="min-width:4ch">1.00</b></div>
+</div>
+<div class="key"><span><i style="background:var(--ink)"></i>Particles x_t</span><span><i style="background:var(--em)"></i>Data p_data</span><span><i style="background:#e0567d"></i>Score direction ∇log p_t</span></div>
+<div class="read mut" id="r1"></div>
+</div>
+</div></header>
+
+<style>
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);border-block:1.5px solid var(--line);background:var(--bg)}
+nav.scroll a{color:var(--ink);text-decoration:none;padding:10px 14px;border-radius:8px;font-weight:500;font-size:15px}nav.scroll a:hover{background:var(--card)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+</style>
+<nav class="scroll" aria-label="Sections"><a href="#problem">1. The problem</a><a href="#method">2. DDPM</a><a href="#score">3. Score and SDE view</a><a href="#compare">4. Versus alternatives</a><a href="#steps">5. Fast sampling</a><a href="#guidance">6. Guidance</a><a href="#code">7. Code</a><a href="#robotics">8. Robotics</a><a href="#cheat">9. Quick note</a></nav>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+.box{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:20px 22px}
+.box.em{background:var(--em);color:#04140d;border-color:var(--em)}.box.em .mut{color:#063b26}
+.box.pk{background:var(--pk);color:var(--pki);border-color:transparent}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="problem"><div class="wrap">
+<h2>1. The problem it solves</h2>
+<p>You have samples from \(p_{\text{data}}\) over \(\mathbb R^d\) and want to generate new ones. The hard part is that \(p_{\text{data}}\) is multimodal and lives near a thin manifold, so any single-shot map from noise to data is hard to fit.</p>
+<div class="two">
+<div class="box"><h3>Before: one-shot generators and raw score matching</h3>
+<p><b>GANs</b> sample in one pass but train adversarially, which is unstable and prone to mode collapse. <b>VAEs</b> are stable but blur multimodal data. <b>Normalizing flows</b> give exact likelihoods but constrain the architecture to be invertible.</p>
+<p style="margin:0"><b>Score matching + Langevin</b> learns \(\nabla\log p_{\text{data}}\) directly, but the score is badly estimated in low-density regions, exactly where a sampler starting from noise begins.</p></div>
+<div class="box em"><h3>Diffusion's answer</h3>
+<p>Break generation into many small denoising steps. Each step is a nearly Gaussian, easy regression problem. Noise at many levels fills low-density regions, so the score is learned everywhere the sampler visits.</p>
+<p style="margin:0" class="mut">Training is a stable mean-squared error, it covers all modes, and any architecture works (Sohl-Dickstein et al. 2015; Song and Ermon 2019; Ho et al. 2020).</p></div>
+</div>
+</div></section>
+
+<section class="band" id="method" style="background:var(--card)"><div class="wrap">
+<h2>2. The method, step by step (DDPM)</h2>
+<p class="mut">Notation: data \(x_0\sim p_{\text{data}}\); steps \(t=1,\dots,T\); noise schedule \(\beta_t\in(0,1)\); \(\alpha_t=1-\beta_t\); \(\bar\alpha_t=\prod_{s\le t}\alpha_s\); \(\epsilon\sim\mathcal N(0,I)\). Here \(t=0\) is data and \(t=T\) is noise, the opposite of the flow-matching note.</p>
+<div class="two">
+<div>
+<h3>Forward process (fixed, no parameters)</h3>
+<div class="math">\[q(x_t\mid x_{t-1})=\mathcal N\big(\sqrt{\alpha_t}\,x_{t-1},\ \beta_t I\big)\]</div>
+<p>Gaussians compose, so any step is reachable in closed form:</p>
+<div class="math">\[q(x_t\mid x_0)=\mathcal N\big(\sqrt{\bar\alpha_t}\,x_0,\ (1-\bar\alpha_t)I\big)\ \Leftrightarrow\ x_t=\sqrt{\bar\alpha_t}\,x_0+\sqrt{1-\bar\alpha_t}\,\epsilon\]</div>
+<p>With \(\bar\alpha_T\approx0\), \(x_T\) is approximately \(\mathcal N(0,I)\) regardless of \(x_0\).</p>
+<h3>The true reverse step, given \(x_0\)</h3>
+<div class="math">\[q(x_{t-1}\mid x_t,x_0)=\mathcal N\big(\tilde\mu_t,\ \tilde\beta_t I\big),\quad \tilde\beta_t=\tfrac{1-\bar\alpha_{t-1}}{1-\bar\alpha_t}\beta_t\]</div>
+<div class="math">\[\tilde\mu_t=\tfrac{\sqrt{\bar\alpha_{t-1}}\,\beta_t}{1-\bar\alpha_t}\,x_0+\tfrac{\sqrt{\alpha_t}\,(1-\bar\alpha_{t-1})}{1-\bar\alpha_t}\,x_t\]</div>
+</div>
+<div>
+<h3>Learn the noise</h3>
+<p>We do not know \(x_0\) at sampling time, so a network \(\epsilon_\theta(x_t,t)\) predicts the noise that was added. Substituting \(x_0=(x_t-\sqrt{1-\bar\alpha_t}\,\epsilon)/\sqrt{\bar\alpha_t}\) into \(\tilde\mu_t\) gives the model's reverse mean:</p>
+<div class="math">\[\mu_\theta(x_t,t)=\frac{1}{\sqrt{\alpha_t}}\Big(x_t-\frac{\beta_t}{\sqrt{1-\bar\alpha_t}}\,\epsilon_\theta(x_t,t)\Big)\]</div>
+<p>The ELBO reduces, up to a per-\(t\) weight that Ho et al. drop, to plain regression:</p>
+<div class="math">\[\mathcal L_{\text{simple}}(\theta)=\mathbb E_{t,\,x_0,\,\epsilon}\big\|\epsilon-\epsilon_\theta\big(\sqrt{\bar\alpha_t}\,x_0+\sqrt{1-\bar\alpha_t}\,\epsilon,\ t\big)\big\|^2\]</div>
+<h3>Ancestral sampling</h3>
+<div class="math">\[x_T\sim\mathcal N(0,I),\qquad x_{t-1}=\mu_\theta(x_t,t)+\sigma_t z,\quad z\sim\mathcal N(0,I)\]</div>
+<p>with \(\sigma_t^2=\beta_t\) or \(\tilde\beta_t\). This needs \(T\) network calls, typically \(T=1000\).</p>
+</div>
+</div>
+<div class="box pk" style="margin-top:8px"><b>What the hero viewer shows.</b> The forward mode is exact: \(x_t=\sqrt{\bar\alpha_t}x_0+\sqrt{1-\bar\alpha_t}\epsilon\) with a cosine schedule. The reverse mode runs ancestral sampling with the <em>exact</em> optimal denoiser for this dataset, \(\epsilon^*(x,t)=\mathbb E[\epsilon\mid x_t=x]\), so every error you see comes from the sampler, not from a network. The pink arrows are the score: at high noise they all point toward the data's centre; at low noise they point to the nearest moon.</div>
+</div></section>
+
+<style>
+table{border-collapse:collapse;width:100%;margin:8px 0 24px}th,td{text-align:left;padding:10px 12px;border-bottom:1.5px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--mut);font-weight:500}td:first-child{font-weight:700}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+#f2,#f4{height:clamp(260px,48vw,620px);background:var(--card);border-radius:14px;border:1.5px solid var(--line)}
+</style>
+<section class="band" id="score"><div class="wrap">
+<h2>3. The same model, seen as a score and as an SDE</h2>
+<div class="two">
+<div>
+<h3>Noise prediction is score estimation</h3>
+<p>By Tweedie's formula, the optimal noise predictor is a scaled score of the noised marginal \(p_t\):</p>
+<div class="math">\[\nabla_x\log p_t(x)=-\frac{\mathbb E[\epsilon\mid x_t=x]}{\sqrt{1-\bar\alpha_t}}\ \Rightarrow\ s_\theta(x,t)=-\frac{\epsilon_\theta(x,t)}{\sqrt{1-\bar\alpha_t}}\]</div>
+<p>Equivalently the network is a denoiser: \(\hat x_0=\big(x_t-\sqrt{1-\bar\alpha_t}\,\epsilon_\theta\big)/\sqrt{\bar\alpha_t}=\mathbb E[x_0\mid x_t]\). Predicting \(\epsilon\), \(\hat x_0\), the score, or \(v\) are reparameterizations of one quantity.</p>
+</div>
+<div>
+<h3>Continuous time (Song et al. 2021)</h3>
+<p>As \(T\to\infty\), DDPM becomes the variance-preserving SDE with \(\beta(t)\), \(t\in[0,1]\):</p>
+<div class="math">\[dx=-\tfrac12\beta(t)\,x\,dt+\sqrt{\beta(t)}\,dw\]</div>
+<p>Its time reversal (Anderson 1982) needs only the score:</p>
+<div class="math">\[dx=\big[-\tfrac12\beta(t)\,x-\beta(t)\nabla_x\log p_t(x)\big]dt+\sqrt{\beta(t)}\,d\bar w\]</div>
+<p>Dropping the noise and halving the score term gives a deterministic <b>probability-flow ODE</b> with the same marginals \(p_t\):</p>
+<div class="math">\[\frac{dx}{dt}=-\tfrac12\beta(t)\big[x+\nabla_x\log p_t(x)\big]\]</div>
+</div>
+</div>
+<p>The viewer computes the exact marginal density \(p_t(x)\) for a 1-D, three-component Gaussian mixture (weights 0.5 / 0.2 / 0.3) and the exact denoiser. The shading is \(p_t\), normalized per time slice. Switch between the forward chain and the two reverse samplers; the readout counts which mode 400 final samples land in.</p>
+<div class="seg" role="group" aria-label="Process">
+<button data-m="fwd" aria-pressed="false">Forward noising</button>
+<button data-m="ddpm" aria-pressed="true">Reverse SDE (DDPM)</button>
+<button data-m="ode" aria-pressed="false">PF-ODE (DDIM)</button>
+</div>
+<div class="fig" id="f2"><canvas id="c2" aria-label="One-dimensional diffusion paths over a density heat map"></canvas></div>
+<p class="read" id="r2" style="margin-top:10px"></p>
+<p class="mut" id="cap2"></p>
+</div></section>
+
+<section class="band" id="compare" style="background:var(--card)"><div class="wrap">
+<h2>4. How it differs from its closest alternatives</h2>
+<table class="stack">
+<thead><tr><th>Aspect</th><th>Diffusion (DDPM / score SDE)</th><th>Flow matching</th><th>VAE</th><th>GAN</th></tr></thead>
+<tbody>
+<tr><td>Training signal</td><td>Regress noise \(\epsilon\) (or score)</td><td>Regress velocity \(v\)</td><td>ELBO, one latent</td><td>Adversarial min-max</td></tr>
+<tr><td>Path noise to data</td><td>Fixed by the noising SDE and schedule</td><td>Chosen; straight under the linear path</td><td>One decoder pass</td><td>One generator pass</td></tr>
+<tr><td>Source distribution</td><td>Must be Gaussian</td><td>Any, or a coupling</td><td>Gaussian prior</td><td>Any</td></tr>
+<tr><td>Sampling cost</td><td>Tens to 1000 network calls</td><td>Usually fewer ODE steps</td><td>1 call</td><td>1 call</td></tr>
+<tr><td>Mode coverage</td><td>Good</td><td>Good</td><td>Good but blurry</td><td>Prone to collapse</td></tr>
+<tr><td>Likelihood</td><td>ELBO, or exact via PF-ODE</td><td>Exact via ODE</td><td>ELBO</td><td>None</td></tr>
+</tbody></table>
+<h3>Precise equivalence with flow matching</h3>
+<p>Write any Gaussian path as \(x_t=a_t x_0+\sigma_t\epsilon\) (data at \(t=0\)). For diffusion \(a_t=\sqrt{\bar\alpha_t}\), \(\sigma_t=\sqrt{1-\bar\alpha_t}\); flow matching (with time reversed) uses \(a_t=1-t\), \(\sigma_t=t\). For every such path the PF-ODE velocity is an affine function of the noise prediction:</p>
+<div class="math">\[\frac{dx}{dt}=\frac{\dot a_t}{a_t}\,x+\Big(\dot\sigma_t-\frac{\dot a_t\,\sigma_t}{a_t}\Big)\hat\epsilon(x,t)\]</div>
+<p>So DDIM, the PF-ODE and flow matching with a Gaussian source sample the same family of ODEs. The real differences are the schedule \((a_t,\sigma_t)\), which quantity the network outputs, and the loss weighting over \(t\). See the <a href="/notes/flow-matching/">flow matching note</a> for the viewer that compares their paths.</p>
+</div></section>
+
+<style>
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.pair .fig{aspect-ratio:1/1;min-height:220px;background:var(--card);border-radius:14px;border:1.5px solid var(--line)}
+.stat{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:8px 2px 0;font-size:15px}.stat b{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:600px){.pair{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="steps"><div class="wrap">
+<h2>5. Fast sampling: DDIM and the step budget</h2>
+<div class="two">
+<div>
+<p>DDIM (Song, Meng and Ermon 2021) keeps the trained \(\epsilon_\theta\) and changes only the sampler. It first predicts \(\hat x_0\), then re-noises it to the next, possibly much lower, noise level:</p>
+<div class="math">\[x_{s}=\sqrt{\bar\alpha_{s}}\,\hat x_0+\sqrt{1-\bar\alpha_{s}-\sigma^2}\;\epsilon_\theta(x_t,t)+\sigma z,\qquad s&lt;t\]</div>
+</div>
+<div>
+<p>With \(\sigma=0\) it is deterministic and is a first-order solver of the PF-ODE. With \(\sigma^2=\tilde\beta\) it matches ancestral DDPM. Because it does not rely on small steps being nearly Gaussian, it tolerates large jumps, so 20–50 steps are common. EDM (Karras et al. 2022) adds a second-order Heun step and a better noise-level grid.</p>
+</div>
+</div>
+<p>Both panels use the exact denoiser for the two-moons data and start from the same noise. Lower the step count. "Error" is the mean distance from each sample to its nearest data point.</p>
+<div class="ctl" style="margin:0 0 16px"><div class="grow" style="flex-basis:260px"><label for="n3">Sampling steps</label><input type="range" id="n3" min="1" max="100" step="1" value="6"><b id="n3v" style="min-width:3ch">6</b></div></div>
+<div class="pair">
+<div><div class="fig"><canvas id="c3a" aria-label="DDPM ancestral samples"></canvas></div><div class="stat"><span>DDPM ancestral (stochastic)</span><b id="e3a"></b></div></div>
+<div><div class="fig"><canvas id="c3b" aria-label="DDIM samples"></canvas></div><div class="stat"><span>DDIM, \(\sigma=0\) (deterministic)</span><b id="e3b"></b></div></div>
+</div>
+<p class="mut" style="margin-top:14px">With the exact denoiser the two samplers stay close: DDIM is somewhat better at 3–6 steps, and both fail below that. At one step both return \(\mathbb E[x_0\mid x_T]\), which is near the data mean. With a learned, imperfect network the gap is larger, which is why DDIM-style deterministic samplers are the default for 10–50 steps. For one- or two-step sampling you need distillation or consistency models, not just a better solver.</p>
+</div></section>
+
+<section class="band" id="guidance" style="background:var(--card)"><div class="wrap">
+<h2>6. Conditioning and classifier-free guidance</h2>
+<div class="two">
+<div>
+<p>Condition the network on \(c\) (a class, a text prompt, a robot observation): \(\epsilon_\theta(x_t,t,c)\). Train with \(c\) randomly dropped to a null token \(\varnothing\), so one network learns both the conditional and the unconditional model (Ho and Salimans 2022). At sampling time, extrapolate:</p>
+<div class="math">\[\tilde\epsilon=(1+w)\,\epsilon_\theta(x_t,t,c)-w\,\epsilon_\theta(x_t,t,\varnothing)\]</div>
+</div>
+<div>
+<p>In score terms this samples from a sharpened distribution:</p>
+<div class="math">\[\tilde p(x\mid c)\ \propto\ p(x\mid c)\,p(c\mid x)^{w}\]</div>
+<p>Larger \(w\) pushes samples toward regions that are clearly of class \(c\). Fidelity and class adherence go up; diversity goes down. Strictly, the guided field is not the score of this \(\tilde p\) at intermediate noise levels, which is one reason high \(w\) over-saturates.</p>
+</div>
+</div>
+<p>Upper moon is class A, lower moon is class B. The "weak" conditional model is the exact denoiser of \(0.6\,p(x\mid c)+0.4\,p(x)\), standing in for an imperfectly trained conditional network. DDIM, 30 steps.</p>
+<div class="ctl" style="margin:0 0 12px">
+<div class="seg" role="group" aria-label="Class" style="margin:0"><button data-c="0" aria-pressed="true">Class A (upper)</button><button data-c="1" aria-pressed="false">Class B (lower)</button></div>
+<button id="weak" aria-pressed="true">Weak conditional model</button>
+<div class="grow" style="flex-basis:240px"><label for="w4">Guidance w</label><input type="range" id="w4" min="0" max="6" step="0.25" value="0"><b id="w4v" style="min-width:4ch">0.00</b></div>
+</div>
+<div class="fig" id="f4" style="min-height:0;background:var(--bg);border-radius:14px;border:1.5px solid var(--line)"><canvas id="c4" aria-label="Guided samples on two moons"></canvas></div>
+<div class="stat" style="justify-content:flex-start;gap:24px"><span>On-class <b id="g4a"></b></span><span>Coverage of class <b id="g4b"></b></span></div>
+<p class="mut" style="margin-top:10px">With the weak model at \(w=0\), about one sample in six lands on the wrong moon. Raising \(w\) fixes that. Push further and coverage falls: samples concentrate on the parts of the moon furthest from the other class, the toy version of the diversity loss at high guidance. With the exact conditional model, guidance cannot improve class accuracy and only costs diversity.</p>
+</div></section>
+
+<style>
+.code{position:relative;background:#04140d;color:#d8efe4;border-radius:14px;padding:20px 22px;margin:0 0 20px}
+.code pre{margin:0;font:14px/1.6 "JetBrains Mono",monospace}.code button{position:absolute;top:10px;right:10px;color:#d8efe4;border-color:#3d6b57;min-height:36px;font-size:14px}
+</style>
+<section class="band" id="code"><div class="wrap">
+<h2>7. Minimal training and sampling code</h2>
+<div class="code"><button class="cp">Copy</button><pre><code>import torch
+
+T = 1000
+beta = torch.linspace(1e-4, 0.02, T)            # linear schedule (Ho et al.)
+alpha = 1 - beta
+abar = torch.cumprod(alpha, 0)                    # \bar{alpha}_t
+
+# training: predict the added noise
+for x0 in loader:                                 # x0: (B, d) data
+    t = torch.randint(0, T, (x0.shape[0],))
+    eps = torch.randn_like(x0)
+    a = abar[t].unsqueeze(1)
+    xt = a.sqrt() * x0 + (1 - a).sqrt() * eps
+    loss = ((model(xt, t) - eps) ** 2).mean()
+    opt.zero_grad(); loss.backward(); opt.step()
+
+# sampling: DDIM (eta = 0) on a strided subset of timesteps
+@torch.no_grad()
+def sample(model, n, d, steps=50):
+    ts = torch.linspace(T - 1, 0, steps).long()
+    x = torch.randn(n, d)
+    for i, t in enumerate(ts):
+        a_t = abar[t]
+        a_s = abar[ts[i + 1]] if i + 1 &lt; steps else torch.tensor(1.0)
+        eps = model(x, t.repeat(n))
+        x0_hat = (x - (1 - a_t).sqrt() * eps) / a_t.sqrt()
+        x = a_s.sqrt() * x0_hat + (1 - a_s).sqrt() * eps
+    return x</code></pre></div>
+<p>For ancestral DDPM, replace the last line of the loop with the posterior mean \(\tilde\mu_t(\hat x_0,x_t)\) plus \(\sqrt{\tilde\beta_t}\,z\) and use all \(T\) steps. For classifier-free guidance, call the model twice (with and without the condition) and combine the two \(\epsilon\) as in section 6.</p>
+</div></section>
+
+<section class="band" id="robotics" style="background:var(--card)"><div class="wrap">
+<h2>8. Robotics relevance</h2>
+<div class="two">
+<div class="box" style="background:var(--bg)"><h3>Policies: Diffusion Policy</h3>
+<p style="margin:0">Chi et al. (2023) model a visuomotor policy as a conditional denoising process over an <em>action chunk</em> \(a_{k:k+H}\), conditioned on recent observations. Executing part of the chunk and re-planning gives receding-horizon control. The payoff is multimodality: when a demonstrator went left around an obstacle half the time and right the other half, a regression policy averages into the obstacle, while a diffusion policy commits to one mode. The same structure underlies many later VLA action heads, several of which use flow matching instead.</p></div>
+<div class="box" style="background:var(--bg)"><h3>Planning: Diffuser</h3>
+<p style="margin:0">Janner et al. (2022) diffuse whole state-action trajectories, denoising all timesteps of a plan at once. Goals become inpainting (fix the start and end states during sampling) and rewards become guidance with a learned value gradient. Practical constraints for both uses: latency from many denoising steps (hence DDIM, few-step distillation or flow matching), and no hard guarantees that sampled trajectories satisfy dynamics or contact constraints unless they are projected or checked.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="cheat" style="background:var(--em);color:#04140d"><div class="wrap">
+<h2>9. Quick note</h2>
+<div class="two">
+<div class="box" style="background:var(--bg);color:var(--ink);border-color:transparent">
+<h3>The five lines</h3>
+<div class="math">\[x_t=\sqrt{\bar\alpha_t}\,x_0+\sqrt{1-\bar\alpha_t}\,\epsilon\]</div>
+<div class="math">\[\mathcal L=\mathbb E\,\|\epsilon-\epsilon_\theta(x_t,t)\|^2\]</div>
+<div class="math">\[\nabla\log p_t(x)=-\epsilon_\theta(x,t)/\sqrt{1-\bar\alpha_t}\]</div>
+<div class="math">\[x_{t-1}=\tfrac{1}{\sqrt{\alpha_t}}\big(x_t-\tfrac{\beta_t}{\sqrt{1-\bar\alpha_t}}\epsilon_\theta\big)+\sigma_t z\]</div>
+<div class="math" style="margin:0">\[\tilde\epsilon=(1+w)\,\epsilon_\theta(x,c)-w\,\epsilon_\theta(x,\varnothing)\]</div>
+</div>
+<div class="box" style="background:var(--bg);color:var(--ink);border-color:transparent">
+<h3>The ideas in one breath</h3>
+<p>Noise the data along a fixed Gaussian path whose marginals you know in closed form. Train a network to predict the added noise; that is the score of every noised marginal. Reverse the path with the score, stochastically (DDPM, reverse SDE) or deterministically (DDIM, PF-ODE). Fewer steps need deterministic or higher-order solvers. Condition on \(c\) and extrapolate with guidance to trade diversity for fidelity.</p>
+<h3>Further reading</h3>
+<p style="margin:0"><a href="https://arxiv.org/abs/2006.11239">Ho et al., Denoising Diffusion Probabilistic Models</a> · <a href="https://arxiv.org/abs/2011.13456">Song et al., Score-Based Generative Modeling through SDEs</a> · <a href="https://arxiv.org/abs/2010.02502">Song et al., Denoising Diffusion Implicit Models</a> · <a href="https://arxiv.org/abs/2207.12598">Ho and Salimans, Classifier-Free Diffusion Guidance</a> · <a href="https://arxiv.org/abs/2206.00364">Karras et al., Elucidating the Design Space (EDM)</a> · <a href="https://arxiv.org/abs/2303.04137">Chi et al., Diffusion Policy</a></p>
+</div>
+</div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const gauss=()=>{const u=rnd()||1e-9,v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color='var('+n+')';return getComputedStyle(probe).color||'#000'};
+const rgb=s=>{const m=(s.match(/[\d.]+/g)||[0,0,0]).map(Number);return s.startsWith('color(')?m.slice(0,3).map(v=>Math.round(v*255)):m.slice(0,3)};
+const PINK='#e0567d';
+// cosine schedule (Nichol and Dhariwal 2021), continuous t in [0,1]; t=0 data, t=1 noise
+const S0=0.008,F=t=>Math.cos(Math.PI/2*(t+S0)/(1+S0))**2,F0=F(0);
+const AB=t=>Math.min(1,Math.max(1e-4,F(t)/F0));
+function fit(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,c=cv.getContext('2d');cv.width=Math.max(1,r.width*d);cv.height=Math.max(1,r.height*d);c.setTransform(d,0,0,d,0,0);return{c,w:r.width,h:r.height}}
+function dot(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+
+// two-moons dataset, class 0 = upper, class 1 = lower
+const D=[],CL=[];
+for(let k=0;k<2;k++)for(let j=0;j<60;j++){const th=Math.PI*j/59;let x=k?1-Math.cos(th):Math.cos(th),y=k?.5-Math.sin(th):Math.sin(th);D.push([2*(x-.5)+.07*gauss(),2*(y-.25)+.07*gauss()]);CL.push(k)}
+const ND=D.length;
+// exact posterior mean E[x0 | x_t = x] for the empirical data with log-weights lw (null = uniform)
+function post(x,y,t,lw){const ab=AB(t),a=Math.sqrt(ab),v=Math.max(1-ab,1e-6);let m=-1e300;const L=new Float64Array(ND);
+for(let i=0;i<ND;i++){const dx=x-a*D[i][0],dy=y-a*D[i][1];L[i]=-(dx*dx+dy*dy)/(2*v)+(lw?lw[i]:0);if(L[i]>m)m=L[i]}
+let Z=0,mx=0,my=0;for(let i=0;i<ND;i++){const w=Math.exp(L[i]-m);Z+=w;mx+=w*D[i][0];my+=w*D[i][1]}return[mx/Z,my/Z]}
+// one sampler step t -> s (s<t) given x0-hat; mode 'ddpm' or 'ddim'
+function step(x,xh,t,s,mode){const at=AB(t),as=s<=0?1:AB(s),e=(x-Math.sqrt(at)*xh)/Math.sqrt(Math.max(1-at,1e-8));
+if(mode==='ddim')return Math.sqrt(as)*xh+Math.sqrt(Math.max(1-as,0))*e;
+const a=at/as,b=1-a,m=Math.sqrt(as)*b/(1-at)*xh+Math.sqrt(a)*(1-as)/(1-at)*x,v=b*(1-as)/(1-at);return m+Math.sqrt(Math.max(v,0))*gauss()}
+function sample2(starts,N,mode,xhat,sd){seed=sd;return starts.map(p=>{let x=p[0],y=p[1];for(let k=N;k>0;k--){const t=k/N,s=(k-1)/N,h=xhat(x,y,t);x=step(x,h[0],t,s,mode);y=step(y,h[1],t,s,mode)}return[x,y]})}
+const nearest=(p,set)=>{let b=1e9;for(const d of set){const q=Math.hypot(p[0]-d[0],p[1]-d[1]);if(q<b)b=q}return b};
+
+// ---------- Viewer 1: hero ----------
+const N1=220,P0=[],E0=[];for(let i=0;i<N1;i++){P0.push(D[Math.floor(rnd()*ND)]);E0.push([gauss(),gauss()])}
+const K1=150,ST=Array.from({length:N1},()=>[gauss(),gauss()]);
+const TR=(()=>{seed=99;return ST.map(p=>{let x=p[0],y=p[1];const tr=[[x,y]];for(let k=K1;k>0;k--){const t=k/K1,s=(k-1)/K1,h=post(x,y,t);x=step(x,h[0],t,s,'ddpm');y=step(y,h[1],t,s,'ddpm');tr.push([x,y])}return tr})})();
+let m1='r',t1=1,play=false;
+function draw1(){const cv=$('c1'),{c,w}=fit(cv),S=x=>(x+4)/8*w,Y=y=>(4-y)/8*w,ink=css('--ink'),em=css('--em');
+const ab=AB(t1);
+D.forEach(p=>dot(c,S(p[0]),Y(p[1]),2.3,em));
+if(t1>0.02){c.strokeStyle=PINK;c.lineWidth=1.3;for(let gx=-3.5;gx<=3.51;gx+=.7)for(let gy=-3.5;gy<=3.51;gy+=.7){const h=post(gx,gy,t1),sx=-(gx-Math.sqrt(ab)*h[0]),sy=-(gy-Math.sqrt(ab)*h[1]),n=Math.hypot(sx,sy)||1,l=.28/n,x2=gx+sx*l,y2=gy+sy*l;c.beginPath();c.moveTo(S(gx),Y(gy));c.lineTo(S(x2),Y(y2));c.stroke();dot(c,S(x2),Y(y2),1.6,PINK)}}
+for(let i=0;i<N1;i++){let p;if(m1==='f'){const a=Math.sqrt(ab),b=Math.sqrt(1-ab);p=[a*P0[i][0]+b*E0[i][0],a*P0[i][1]+b*E0[i][1]]}else p=TR[i][Math.round((1-t1)*K1)];dot(c,S(p[0]),Y(p[1]),2.6,ink)}
+$('t1v').textContent=t1.toFixed(2);
+const snr=ab/(1-ab);$('r1').textContent='ᾱ_t = '+ab.toFixed(3)+'   ·   signal-to-noise ᾱ/(1−ᾱ) = '+(t1<.001?'∞':snr<.01?snr.toExponential(1):snr.toFixed(2));
+$('heroCap').textContent=m1==='f'?'Forward mode: each data point is noised in closed form, x_t = √ᾱ_t x_0 + √(1−ᾱ_t) ε. Drag t toward 1 and the moons dissolve into N(0, I). No learning is involved.':'Reverse mode: ancestral DDPM sampling from N(0, I) at t = 1 to data at t = 0, using the exact denoiser for this dataset. Play it: structure appears late, at low noise.';
+$('m1f').setAttribute('aria-pressed',m1==='f');$('m1r').setAttribute('aria-pressed',m1==='r')}
+$('t1').addEventListener('input',e=>{t1=+e.target.value;draw1()});
+const setM1=m=>{m1=m;play=false;$('p1').textContent='Play';draw1()};
+$('m1f').addEventListener('click',()=>setM1('f'));$('m1r').addEventListener('click',()=>setM1('r'));
+function tick(){if(!play)return;const dir=m1==='f'?1:-1;t1=Math.min(1,Math.max(0,t1+dir*.004));$('t1').value=t1;draw1();if((dir>0&&t1>=1)||(dir<0&&t1<=0)){play=false;$('p1').textContent='Play';return}requestAnimationFrame(tick)}
+$('p1').addEventListener('click',()=>{play=!play;$('p1').textContent=play?'Pause':'Play';if(play){if(m1==='f'&&t1>=1)t1=0;if(m1==='r'&&t1<=0)t1=1;tick()}});
+new ResizeObserver(draw1).observe($('f1'));
+
+// ---------- Viewer 2: 1-D exact marginals ----------
+const MU=[-2,.4,2.2],WT=[.5,.2,.3],S2=.15;
+function comp(x,t){const ab=AB(t),a=Math.sqrt(ab),v=ab*S2*S2+1-ab;return MU.map((m,i)=>WT[i]*Math.exp(-((x-a*m)**2)/(2*v))/Math.sqrt(2*Math.PI*v))}
+function post1(x,t){const ab=AB(t),a=Math.sqrt(ab),v=ab*S2*S2+1-ab,r=comp(x,t),Z=r.reduce((s,q)=>s+q,0)||1e-300;let m=0;MU.forEach((mu,i)=>{m+=r[i]/Z*(mu+a*S2*S2/v*(x-a*mu))});return m}
+const K2=200,NP=400;
+const runs={};
+(()=>{seed=5;const z=Array.from({length:NP},()=>gauss());
+runs.fwd=z.map(()=>{const u=rnd();let i=u<WT[0]?0:u<WT[0]+WT[1]?1:2;let x=MU[i]+S2*gauss();const a=[x];for(let k=1;k<=K2;k++){const r=AB(k/K2)/AB((k-1)/K2);x=Math.sqrt(r)*x+Math.sqrt(1-r)*gauss();a.push(x)}return a.reverse()});
+for(const md of ['ddpm','ode'])runs[md]=z.map(z0=>{let x=z0;const a=[x];for(let k=K2;k>0;k--){const t=k/K2,s=(k-1)/K2;x=step(x,post1(x,t),t,s,md==='ode'?'ddim':'ddpm');a.push(x)}return a})})();
+const cap2={fwd:'Forward chain: each path starts at a data sample (right, t = 0) and diffuses toward N(0, 1) (left, t = 1). Read it right to left.',ddpm:'Reverse SDE (ancestral DDPM): paths wander, and modes are decided late, at low noise. Mode proportions match the data weights.',ode:'Probability-flow ODE (DDIM, σ = 0): the same marginals p_t but smooth, deterministic paths. Each noise value maps to exactly one output, which is what makes few-step sampling and latent inversion possible.'};
+let m2='ddpm',heat=null;
+function buildHeat(){const W=180,H=110,X=new Float32Array(W*H);for(let i=0;i<W;i++){const t=1-i/(W-1);let mx=0;const col=[];for(let j=0;j<H;j++){const x=3.6-7.2*j/(H-1),p=comp(x,t).reduce((s,q)=>s+q,0);col.push(p);if(p>mx)mx=p}for(let j=0;j<H;j++)X[j*W+i]=col[j]/mx}heat={W,H,X}}
+buildHeat();
+function draw2(){const cv=$('c2'),{c,w,h}=fit(cv),pad=30,X=t=>pad+(1-t)*(w-2*pad),Y=x=>h/2-x/3.6*(h/2-16),ink=css('--ink'),mut=css('--mut'),[er,eg,eb]=rgb(css('--em'));
+const off=document.createElement('canvas');off.width=heat.W;off.height=heat.H;const oc=off.getContext('2d'),im=oc.createImageData(heat.W,heat.H);
+for(let k=0;k<heat.X.length;k++){im.data[4*k]=er;im.data[4*k+1]=eg;im.data[4*k+2]=eb;im.data[4*k+3]=Math.round(170*Math.pow(heat.X[k],.6))}oc.putImageData(im,0,0);
+c.imageSmoothingEnabled=true;c.drawImage(off,X(1),Y(3.6),X(0)-X(1),Y(-3.6)-Y(3.6));
+c.fillStyle=mut;c.font='13px "Schibsted Grotesk",sans-serif';c.fillText('t = 1  noise',X(1),h-6);const lbl='data  t = 0';c.fillText(lbl,X(0)-c.measureText(lbl).width,h-6);
+c.strokeStyle=ink;c.globalAlpha=.5;c.lineWidth=1;for(let p=0;p<60;p++){const a=runs[m2][p];c.beginPath();a.forEach((x,k)=>{const t=1-k/K2;k?c.lineTo(X(t),Y(x)):c.moveTo(X(t),Y(x))});c.stroke()}c.globalAlpha=1;
+MU.forEach((m,i)=>{c.fillStyle=PINK;c.fillRect(X(0)+4,Y(m)-2,8+20*WT[i],4)});
+const fin=runs[m2].map(a=>m2==='fwd'?a[0]:a[a.length-1]);
+if(m2==='fwd'){const mu=fin.reduce((s,q)=>s+q,0)/NP,sd=Math.sqrt(fin.reduce((s,q)=>s+(q-mu)**2,0)/NP);$('r2').textContent='Endpoint at t = 1: mean '+mu.toFixed(2)+', std '+sd.toFixed(2)+'  (target N(0, 1))'}
+else{const cnt=[0,0,0];fin.forEach(x=>{let b=0;MU.forEach((m,i)=>{if(Math.abs(x-m)<Math.abs(x-MU[b]))b=i});cnt[b]++});$('r2').textContent='Final samples per mode: '+cnt.map(q=>Math.round(100*q/NP)+'%').join(' / ')+'   (data: 50% / 20% / 30%)'}
+document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m2));$('cap2').textContent=cap2[m2]}
+document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{m2=b.dataset.m;draw2()}));
+new ResizeObserver(draw2).observe($('f2'));
+
+// ---------- Viewer 3: steps ----------
+seed=21;const Q0=Array.from({length:300},()=>[gauss(),gauss()]);
+let S3a=[],S3b=[];
+function paint2(id,S,cols){const {c,w}=fit($(id)),Sx=x=>(x+4)/8*w,Y=y=>(4-y)/8*w,em=css('--em'),ink=css('--ink');D.forEach((p,i)=>dot(c,Sx(p[0]),Y(p[1]),2.1,cols?cols[CL[i]]:em));S.forEach(p=>dot(c,Sx(p[0]),Y(p[1]),2.2,ink))}
+function draw3(){paint2('c3a',S3a);paint2('c3b',S3b)}
+const err=S=>S.reduce((s,p)=>s+nearest(p,D),0)/S.length;
+function comp3(){const n=+$('n3').value;$('n3v').textContent=n;const xh=(x,y,t)=>post(x,y,t);S3a=sample2(Q0,n,'ddpm',xh,33);S3b=sample2(Q0,n,'ddim',xh,33);$('e3a').textContent='Error '+err(S3a).toFixed(3);$('e3b').textContent='Error '+err(S3b).toFixed(3);draw3()}
+$('n3').addEventListener('input',comp3);
+new ResizeObserver(draw3).observe($('c3a'));comp3();
+
+// ---------- Viewer 4: classifier-free guidance ----------
+let cls=0,weak=true,S4=[];
+const lwFor=(k,wk)=>D.map((_,i)=>Math.log((wk?.6:1)*(CL[i]===k?1/60:0)+(wk?.4/ND:0)+1e-300));
+seed=44;const Q4=Array.from({length:300},()=>[gauss(),gauss()]);
+function comp4(){const w=+$('w4').value;$('w4v').textContent=w.toFixed(2);const lw=lwFor(cls,weak);
+S4=sample2(Q4,30,'ddim',(x,y,t)=>{const c=post(x,y,t,lw),u=post(x,y,t);return[(1+w)*c[0]-w*u[0],(1+w)*c[1]-w*u[1]]},1);
+const own=D.filter((_,i)=>CL[i]===cls),oth=D.filter((_,i)=>CL[i]!==cls);
+const on=S4.filter(p=>nearest(p,own)<nearest(p,oth)).length/S4.length;
+const cov=own.filter(d=>S4.some(p=>Math.hypot(p[0]-d[0],p[1]-d[1])<.25)).length/own.length;
+$('g4a').textContent=Math.round(100*on)+'%';$('g4b').textContent=Math.round(100*cov)+'%';
+document.querySelectorAll('[data-c]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.c===cls));$('weak').setAttribute('aria-pressed',weak);$('weak').textContent=weak?'Weak conditional model':'Exact conditional model';draw4()}
+function draw4(){const cv=$('c4'),{c,w,h}=fit(cv),sc=Math.min(w/8,h/5.4),Sx=x=>w/2+x*sc,Y=y=>h/2-y*sc,em=css('--em'),ink=css('--ink');
+D.forEach((p,i)=>dot(c,Sx(p[0]),Y(p[1]),CL[i]===cls?3:2.2,CL[i]?PINK:em));S4.forEach(p=>dot(c,Sx(p[0]),Y(p[1]),2.2,ink))}
+$('w4').addEventListener('input',comp4);
+document.querySelectorAll('[data-c]').forEach(b=>b.addEventListener('click',()=>{cls=+b.dataset.c;comp4()}));
+$('weak').addEventListener('click',()=>{weak=!weak;comp4()});
+new ResizeObserver(draw4).observe($('f4'));comp4();
+
+document.querySelectorAll('.cp').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.nextElementSibling.textContent);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',1600)}));
+const redraw=()=>{draw1();draw2();draw3();draw4()};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);
+new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+</body>
+</html>
