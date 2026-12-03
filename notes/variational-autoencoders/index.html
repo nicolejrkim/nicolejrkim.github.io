@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Variational autoencoder notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, precise study reference — a notebook you return to when lost
+   COLOUR and TYPE: white, emerald #00a86b, pale pink #ffd6e0, black; Schibsted Grotesk
+   LAYOUT: hero viewer, section links, numbered compartments, code, quick notes */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#e9f3ee);--mut:light-dark(#4a5550,#9bb3a8);--em:light-dark(#00a86b,#1fd18f);--emd:light-dark(#007a4d,#5fe3ad);--pk:light-dark(#ffd6e0,#3a1822);--pki:light-dark(#8a1f3d,#ffc2d1);--line:light-dark(#d9e2dd,#1d3329);--card:light-dark(#f4f8f6,#0a1f16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.1;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,34px)}h3{font-size:19px;font-weight:700}
+p{max-width:68ch;margin:0 0 1em}.mut{color:var(--mut)}a{color:var(--emd)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:260px;background:var(--card);border-radius:14px;border:1.5px solid var(--line)}.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere;font-family:"JetBrains Mono",monospace;font-size:.9em}html{scroll-padding-top:72px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button:focus-visible,input:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+input[type=range]{accent-color:var(--em);width:100%;min-height:44px}
+.math{overflow-x:auto;overflow-y:hidden;padding:4px 0;margin:0 0 1em}.box .math,.fam .math{font-size:15px}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero .fig{aspect-ratio:1/1;min-height:300px}
+.tag{display:inline-block;background:var(--pk);color:var(--pki);font-weight:700;font-size:14px;padding:4px 12px;border-radius:6px;margin-bottom:14px}
+.back{display:inline-block;color:var(--mut);text-decoration:none;font-size:15px;margin-bottom:12px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.ctl .grow{flex:1 1 220px;display:flex;gap:10px;align-items:center}.ctl label{white-space:nowrap;flex:none}.ctl .grow input{flex:1 1 auto;width:auto;min-width:60px}.mech button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:6px 14px;text-align:left;line-height:1.25;font-weight:700}.mech small{font-size:12.5px;font-weight:400;opacity:.8}.ctl b{font-variant-numeric:tabular-nums;min-width:3ch}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut);margin-top:10px}.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+.read{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;margin-top:10px}.read b{font-variant-numeric:tabular-nums}
+.howto{margin:0 0 14px;padding-left:1.3em;font-size:15.5px;max-width:60ch}.howto li{margin-bottom:6px}
+.cap{background:var(--pk);color:var(--pki);border-radius:10px;padding:12px 16px;font-size:15.5px;max-width:none}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);border-block:1.5px solid var(--line);background:var(--bg)}
+nav.scroll a{color:var(--ink);text-decoration:none;padding:10px 14px;border-radius:8px;font-weight:500;font-size:15px}nav.scroll a:hover{background:var(--card)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+.box{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:20px 22px}
+.box.em{background:var(--em);color:#04140d;border-color:var(--em)}.box.em a{color:#04140d}
+.box.pk{background:var(--pk);color:var(--pki);border-color:transparent}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}.pair .fig{aspect-ratio:4/3;min-height:220px}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.tri .fig{aspect-ratio:1/1;min-height:180px}
+.stat{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;margin:8px 2px 0;font-size:15px}.stat b{font-variant-numeric:tabular-nums}
+.wide{aspect-ratio:16/8;min-height:280px}
+table{border-collapse:collapse;width:100%;margin:8px 0 24px}th,td{text-align:left;padding:10px 12px;border-bottom:1.5px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--mut);font-weight:500}td:first-child{font-weight:700}
+.tbl{overflow-x:auto}
+.code{position:relative;background:#04140d;color:#d8efe4;border-radius:14px;padding:20px 22px;margin:0 0 20px}
+.code pre{margin:0;font:14px/1.6 "JetBrains Mono",monospace}.code button{position:absolute;top:10px;right:10px;color:#d8efe4;border-color:#3d6b57;min-height:36px;font-size:14px}
+.cheat{background:var(--em);color:#04140d}.cheat .box{background:var(--bg);color:var(--ink);border-color:transparent}
+.series{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.series a{font-size:14px;padding:6px 10px;border-radius:6px;background:var(--bg);color:var(--ink);text-decoration:none}
+@media(max-width:760px){.hero,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.pair,.tri{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'}};</script>
+</head>
+<body>
+<header class="band"><div class="wrap hero">
+<div>
+<a class="back" href="/notes/#generative-modeling">&larr; Blog</a><br>
+<span class="tag">Generative Modeling</span>
+<h1>Variational autoencoders: a latent model trained on a bound</h1>
+<p>Generate by drawing a latent \(z\sim p(z)\) and decoding it. The likelihood \(p_\theta(x)=\int p_\theta(x\mid z)p(z)\,dz\) is intractable, so train an encoder \(q_\phi(z\mid x)\) alongside and maximize a lower bound, the ELBO.</p>
+<ol class="howto">
+<li><b>The plot</b> is a 1-D latent space for one observed \(x\). Green is the true posterior \(p(z\mid x)\), dashed is the prior, black is your encoder's guess \(q(z\mid x)\).</li>
+<li><b>Move q's mean and width</b>. The bar shows \(-\log p(x)\) (fixed) plus the gap: the ELBO is short of the true likelihood by exactly \(\mathrm{KL}(q\,\|\,p(z\mid x))\).</li>
+<li><b>Optimize q</b> runs gradient ascent on the ELBO: the gap closes when q matches the posterior.</li>
+</ol>
+<p class="cap" id="cap1"></p>
+</div>
+<div>
+<div class="fig" id="f1"><canvas id="c1" aria-label="Prior, true posterior and approximate posterior over the latent"></canvas></div>
+<div class="ctl"><div class="grow"><label for="s1x">observed x</label><input type="range" id="s1x" min="-4" max="4" step="0.05" value="2.2"><b id="s1xv"></b></div></div>
+<div class="ctl"><div class="grow"><label for="s1m">q mean</label><input type="range" id="s1m" min="-3" max="3" step="0.02" value="-0.8"><b id="s1mv"></b></div>
+<div class="grow"><label for="s1s">q width</label><input type="range" id="s1s" min="0.08" max="2" step="0.01" value="1"><b id="s1sv"></b></div></div>
+<div class="ctl"><button id="b1">Optimize q</button></div>
+<div class="read"><span>log p(x) <b id="r1a"></b></span><span>ELBO <b id="r1b"></b></span><span>Gap = KL(q‖posterior) <b id="r1c"></b></span></div>
+</div>
+</div></header>
+
+<nav class="scroll" aria-label="Sections"><a href="#problem">1. The problem</a><a href="#method">2. The method</a><a href="#compare">3. Versus alternatives</a><a href="#blur">4. Why samples blur</a><a href="#code">5. Code</a><a href="#robotics">6. For robotics</a><a href="#cheat">7. Quick notes</a></nav>
+
+<section class="band" id="problem"><div class="wrap">
+<h2>1. The problem it solves</h2>
+<div class="two">
+<div class="box"><h3>Before: latent-variable models with EM</h3>
+<p style="margin:0">A latent variable explains data compactly: decode a simple \(z\) into a complex \(x\). Fitting it by maximum likelihood needs the posterior \(p_\theta(z\mid x)\) for every data point. With a neural decoder that posterior has no closed form, and per-datapoint MCMC or variational optimization is far too slow for large datasets.</p></div>
+<div class="box em"><h3>The VAE answer</h3>
+<p style="margin:0">Amortize inference: one encoder network outputs \(q_\phi(z\mid x)\) in a single pass. Maximize the ELBO jointly in \(\theta\) and \(\phi\), with gradients through samples of \(z\) via the reparameterization trick (Kingma and Welling 2014; Rezende et al. 2014).</p></div>
+</div>
+</div></section>
+
+<section class="band" id="method" style="background:var(--card)"><div class="wrap">
+<h2>2. The method, step by step</h2>
+<div class="two">
+<div>
+<h3>Generative model and the intractable marginal</h3>
+<div class="math">\[z\sim p(z)=\mathcal N(0,I),\quad x\sim p_\theta(x\mid z),\quad p_\theta(x)=\int p_\theta(x\mid z)\,p(z)\,dz\]</div>
+<h3>The identity behind the bound</h3>
+<p>For any \(q(z\mid x)\), the log-likelihood splits exactly into the ELBO and a non-negative gap:</p>
+<div class="math">\[\log p_\theta(x)=\underbrace{\mathbb E_{q}\big[\log p_\theta(x\mid z)\big]-\mathrm{KL}\big(q(z|x)\,\|\,p(z)\big)}_{\text{ELBO}}+\mathrm{KL}\big(q(z|x)\,\|\,p_\theta(z|x)\big)\]</div>
+<p>Maximizing the ELBO in \(\phi\) shrinks the gap; maximizing it in \(\theta\) raises the likelihood. The hero viewer is this identity with everything computed in closed form.</p>
+</div>
+<div>
+<h3>Reparameterization</h3>
+<div class="math">\[z=\mu_\phi(x)+\sigma_\phi(x)\odot\varepsilon,\quad\varepsilon\sim\mathcal N(0,I)\]</div>
+<p>The randomness moves into \(\varepsilon\), so \(\nabla_\phi\) passes through \(z\) with low variance.</p>
+<h3>The two ELBO terms in practice</h3>
+<div class="math">\[-\log p_\theta(x|z)=\tfrac{1}{2\sigma^2}\|x-\hat x_\theta(z)\|^2+\text{const},\qquad \mathrm{KL}=\tfrac12\textstyle\sum_j\big(\mu_j^2+\sigma_j^2-1-\log\sigma_j^2\big)\]</div>
+<p>Reconstruction plus a pull of each posterior towards the prior. A weight \(\beta\) on the KL (β-VAE) trades sample quality for a more regular latent space.</p>
+<h3>Sampling</h3>
+<p>Draw \(z\sim\mathcal N(0,I)\) and decode: one network call.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="compare"><div class="wrap">
+<h2>3. How it differs from its alternatives</h2>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Aspect</th><th>VAE</th><th>Normalizing flow</th><th>GAN</th><th>Diffusion</th></tr></thead>
+<tbody>
+<tr><td>Latent</td><td>Low-dimensional, stochastic encoder</td><td>Same dimension as \(x\), exact inverse</td><td>Any dimension, no encoder</td><td>Same dimension, fixed noising "encoder"</td></tr>
+<tr><td>Objective</td><td>ELBO (lower bound on likelihood)</td><td>Exact likelihood</td><td>Adversarial</td><td>Weighted ELBO over noise levels</td></tr>
+<tr><td>Calls per sample</td><td>1</td><td>1</td><td>1</td><td>Many</td></tr>
+<tr><td>Typical weakness</td><td>Blurry samples; posterior collapse</td><td>Architecture constraints</td><td>Unstable training</td><td>Slow sampling</td></tr>
+</tbody></table></div>
+<div class="box pk"><b>Precise relation.</b> A diffusion model is a hierarchical VAE with \(T\) latents \(x_1,\dots,x_T\) of the same size as \(x\), a <em>fixed</em> Gaussian encoder, and a learned decoder at every level. Its denoising loss is a reweighting of that ELBO (Ho et al. 2020). Making the encoder fixed is what removes the VAE's hardest parts: no posterior gap to close and no collapse.</div>
+</div></section>
+
+<section class="band" id="blur" style="background:var(--card)"><div class="wrap">
+<h2>4. Why samples blur: the decoder's noise absorbs what its mean cannot fit</h2>
+<p>A Gaussian decoder outputs \(x=\hat x_\theta(z)+\sigma\varepsilon\). Here the decoder mean is a spline with \(K\) knots that follows the ideal 1-D map from \(z\) to \(x\), and the model density is the exact pushforward blurred by \(\sigma\). For each \(K\) the maximum-likelihood \(\sigma\) is computed: a weaker mean needs more noise to cover the data, so its samples spread out.</p>
+<div class="ctl" style="margin:0 0 14px">
+<div class="grow"><label for="s2k">Decoder knots K</label><input type="range" id="s2k" min="2" max="30" step="1" value="4"><b id="s2kv"></b></div>
+<div class="grow"><label for="s2s">Decoder σ</label><input type="range" id="s2s" min="0.02" max="2" step="0.01" value="0.3"><b id="s2sv"></b></div>
+<button id="b2">Use the best σ</button>
+</div>
+<div class="fig wide" id="f2"><canvas id="c2" aria-label="Data density, model density and sample rows"></canvas></div>
+<div class="read"><span>NLL at this σ <b id="r2a"></b></span><span>Best σ for this K <b id="r2b"></b></span><span>Data entropy <b id="r2c"></b></span></div>
+<p class="mut" style="margin-top:10px">Rows of ticks: samples of the decoder mean only (sharp) and of the full decoder with noise (what the likelihood says you should sample). Image VAEs usually show the mean, which hides the noise but leaves the mean's averaging: that is the blur.</p>
+</div></section>
+
+<section class="band" id="code"><div class="wrap">
+<h2>5. Minimal training and sampling code</h2>
+<div class="code"><button class="cp">Copy</button><pre><code>import math, torch, torch.nn as nn
+
+class VAE(nn.Module):
+    def __init__(self, d, k=8, h=256):
+        super().__init__()
+        self.enc = nn.Sequential(nn.Linear(d, h), nn.SiLU(), nn.Linear(h, 2 * k))
+        self.dec = nn.Sequential(nn.Linear(k, h), nn.SiLU(), nn.Linear(h, d))
+        self.log_sigma = nn.Parameter(torch.zeros(()))   # decoder noise, learned
+
+    def elbo(self, x, beta=1.0):
+        mu, logvar = self.enc(x).chunk(2, -1)
+        z = mu + torch.randn_like(mu) * (0.5 * logvar).exp()        # reparameterize
+        s2 = (2 * self.log_sigma).exp()
+        rec = -0.5 * (((x - self.dec(z)) ** 2) / s2 + 2 * self.log_sigma
+                      + math.log(2 * math.pi)).sum(-1)              # log p(x|z)
+        kl = 0.5 * (mu ** 2 + logvar.exp() - 1 - logvar).sum(-1)    # KL(q || N(0, I))
+        return (rec - beta * kl).mean()
+
+    @torch.no_grad()
+    def sample(self, n, noise=False):
+        x = self.dec(torch.randn(n, self.dec[0].in_features))      # one call
+        return x + self.log_sigma.exp() * torch.randn_like(x) if noise else x
+
+loss = -model.elbo(x)            # minimize the negative ELBO</code></pre></div>
+<p>For a conditional VAE, feed the condition (an observation) to both encoder and decoder. At test time ACT-style policies set \(z\) to the prior mean instead of sampling it.</p>
+</div></section>
+
+<section class="band" id="robotics" style="background:var(--card)"><div class="wrap">
+<h2>6. For robotics</h2>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Use</th><th>Example</th><th>What the VAE provides</th></tr></thead>
+<tbody>
+<tr><td>Policy</td><td><a href="https://arxiv.org/abs/2304.13705">ACT</a> (Zhao et al. 2023)</td><td>A CVAE over action chunks; the latent absorbs demonstrator "style" during training, then is fixed at test time</td></tr>
+<tr><td>World model</td><td><a href="https://arxiv.org/abs/1912.01603">Dreamer</a> (Hafner et al. 2020)</td><td>A latent dynamics model trained with an ELBO, used to imagine rollouts for policy learning</td></tr>
+<tr><td>Skill or motion prior</td><td>Latent spaces of motions</td><td>A smooth, low-dimensional space to search, interpolate or condition on</td></tr>
+</tbody></table></div>
+<p>Watch for posterior collapse with a strong decoder: the decoder ignores \(z\), the KL term drops to zero, and the latent stops carrying information. KL annealing, a smaller β early on, or free bits are the usual fixes.</p>
+</div></section>
+
+<section class="band cheat" id="cheat"><div class="wrap">
+<h2>7. Quick notes</h2>
+<div class="two">
+<div class="box"><h3>The four lines</h3>
+<div class="math">\[p_\theta(x)=\textstyle\int p_\theta(x|z)p(z)\,dz\]</div>
+<div class="math">\[\log p_\theta(x)=\text{ELBO}+\mathrm{KL}(q\,\|\,p_\theta(z|x))\]</div>
+<div class="math">\[\text{ELBO}=\mathbb E_q\log p_\theta(x|z)-\mathrm{KL}(q(z|x)\,\|\,p(z))\]</div>
+<div class="math" style="margin:0">\[z=\mu_\phi(x)+\sigma_\phi(x)\odot\varepsilon\]</div>
+</div>
+<div class="box"><h3>The ideas in one breath</h3>
+<p>A latent-variable model whose likelihood is an intractable integral. An encoder guesses the posterior, and the ELBO equals the log-likelihood minus how wrong that guess is. Reparameterization makes both networks trainable by backprop. One decoder call per sample. Samples blur because a Gaussian decoder averages what its mean cannot separate; diffusion fixes this by stacking many small, fixed-encoder steps.</p>
+<h3>Further reading</h3>
+<p><a href="https://arxiv.org/abs/1312.6114">Kingma and Welling, Auto-Encoding Variational Bayes</a> · <a href="https://arxiv.org/abs/1401.4082">Rezende et al., Stochastic Backpropagation</a> · <a href="https://arxiv.org/abs/1906.02691">Kingma and Welling, An Introduction to VAEs</a> · <a href="https://openreview.net/forum?id=Sy2fzU9gl">Higgins et al., β-VAE</a> · <a href="https://arxiv.org/abs/2304.13705">Zhao et al., ACT</a></p>
+<h3>Series</h3>
+<div class="series"><a href="/notes/generative-modeling-math/">What they all solve</a><a href="/notes/generative-models-compared/">Compared</a><a href="/notes/autoregressive-models/">AR</a><a href="/notes/generative-adversarial-networks/">GAN</a><a href="/notes/normalizing-flows/">Flows</a><a href="/notes/energy-based-models/">EBM</a><a href="/notes/diffusion-models/">Diffusion</a><a href="/notes/flow-matching/">Flow matching</a><a href="/notes/consistency-models/">Consistency</a></div>
+</div>
+</div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const gauss=()=>{const u=rnd()||1e-9,v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color='var('+n+')';return getComputedStyle(probe).color||'#000'};
+function fit(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,c=cv.getContext('2d');cv.width=Math.max(1,r.width*d);cv.height=Math.max(1,r.height*d);c.setTransform(d,0,0,d,0,0);return{c,w:r.width,h:r.height}}
+function dot(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+function poly(c,xs,ys,col,lw,dash){c.strokeStyle=col;c.lineWidth=lw||2;c.setLineDash(dash||[]);c.beginPath();for(let i=0;i<xs.length;i++)i?c.lineTo(xs[i],ys[i]):c.moveTo(xs[i],ys[i]);c.stroke();c.setLineDash([])}
+function label(c,t,x,y,col,size,weight){c.fillStyle=col;c.font=(weight||500)+' '+(size||13)+'px "Schibsted Grotesk",sans-serif';c.fillText(t,x,y)}
+const PINK='#e0567d',reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const npdf=(x,m,s)=>Math.exp(-((x-m)**2)/(2*s*s))/(s*Math.sqrt(2*Math.PI));
+function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+.3275911*x),y=1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return s*y}
+const Phi=x=>.5*(1+erf(x/Math.SQRT2)),phi=x=>Math.exp(-x*x/2)/Math.sqrt(2*Math.PI);
+const DRAW=[];function watch(el,f){DRAW.push(f);new ResizeObserver(()=>f()).observe(el)}
+function seg(sel,cb){const bs=document.querySelectorAll(sel);bs.forEach(b=>b.addEventListener('click',()=>{bs.forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b)}))}
+
+/* viewer 1: linear-Gaussian VAE, everything closed form */
+const W=1.5,S=.6,S2=S*S;
+let x=2.2,m=-.8,sd=1,opt=false;
+const lN=(v,mu,var_)=>-.5*Math.log(2*Math.PI*var_)-(v-mu)**2/(2*var_);
+function quant(){const v=sd*sd,pv=1/(1+W*W/S2),pm=pv*W*x/S2;
+const logp=lN(x,0,W*W+S2),elbo=-.5*Math.log(2*Math.PI*S2)-((x-W*m)**2+W*W*v)/(2*S2)-.5*(v+m*m-1-Math.log(v));
+const gap=.5*(v/pv+(m-pm)**2/pv-1+Math.log(pv/v));return{pv,pm,logp,elbo,gap}}
+function draw1(){const {c,w,h}=fit($('c1')),q=quant(),ink=css('--ink'),em=css('--em'),mut=css('--mut'),line=css('--line');
+const top=h*.66,X=z=>(z+4)/8*w,zs=Array.from({length:241},(_,i)=>-4+i/30);
+const fpost=z=>npdf(z,q.pm,Math.sqrt(q.pv)),fq=z=>npdf(z,m,sd),fpr=z=>npdf(z,0,1);
+const mx=Math.max(1/Math.sqrt(2*Math.PI*q.pv),1/(sd*Math.sqrt(2*Math.PI)),.4)*1.08,Y=v=>top-8-v/mx*(top-30);
+c.strokeStyle=line;c.beginPath();c.moveTo(0,Y(0));c.lineTo(w,Y(0));c.stroke();
+c.globalAlpha=.3;c.fillStyle=em;c.beginPath();c.moveTo(X(-4),Y(0));zs.forEach(z=>c.lineTo(X(z),Y(fpost(z))));c.lineTo(X(4),Y(0));c.fill();c.globalAlpha=1;
+poly(c,zs.map(X),zs.map(z=>Y(fpost(z))),em,2);poly(c,zs.map(X),zs.map(z=>Y(fpr(z))),mut,1.6,[5,5]);poly(c,zs.map(X),zs.map(z=>Y(fq(z))),ink,2.4);
+label(c,'latent z',w-60,Y(0)+16,mut,12);label(c,'posterior p(z | x)',8,18,em,13,600);label(c,'q(z | x)',8,36,ink,13,600);label(c,'prior p(z)',8,54,mut,13,600);
+/* bar: -ELBO = -log p(x) + gap */
+const by=top+34,bh=22,tot=-q.elbo,scale=(w-40)/Math.max(8,tot*1.05),x0=20;
+c.fillStyle=em;c.fillRect(x0,by,-q.logp*scale,bh);c.fillStyle=PINK;c.fillRect(x0-q.logp*scale,by,q.gap*scale,bh);
+label(c,'−log p(x)',x0,by-6,mut,12);label(c,'gap',x0-q.logp*scale+4,by+bh+16,PINK,12,600);label(c,'−ELBO = '+tot.toFixed(2),x0,by+bh+34,ink,13,600);
+$('r1a').textContent=q.logp.toFixed(3);$('r1b').textContent=q.elbo.toFixed(3);$('r1c').textContent=q.gap.toFixed(3);
+$('s1xv').textContent=x.toFixed(2);$('s1mv').textContent=m.toFixed(2);$('s1sv').textContent=sd.toFixed(2);
+$('cap1').textContent=q.gap<.01?'The gap is closed: q equals the true posterior N('+q.pm.toFixed(2)+', '+Math.sqrt(q.pv).toFixed(2)+'²), so the ELBO equals log p(x). In a real VAE a Gaussian q and a shared encoder usually leave some gap.':'The ELBO is '+q.gap.toFixed(2)+' nats below log p(x). That shortfall is exactly KL(q ‖ posterior). Moving q towards the green curve raises the ELBO without changing log p(x).'}
+['s1x','s1m','s1s'].forEach(id=>$(id).addEventListener('input',e=>{const v=+e.target.value;if(id==='s1x')x=v;else if(id==='s1m')m=v;else sd=v;draw1()}));
+function step(){if(!opt)return;const v=sd*sd,dm=W*(x-W*m)/S2-m,dv=-W*W/(2*S2)-.5+1/(2*v),dr=dv*2*v;m+=.04*dm;sd=Math.exp(Math.log(sd)+.04*dr);sd=Math.min(2,Math.max(.08,sd));
+$('s1m').value=m;$('s1s').value=sd;draw1();if(quant().gap<1e-4){opt=false;$('b1').textContent='Optimize q';return}requestAnimationFrame(step)}
+$('b1').addEventListener('click',()=>{if(reduce){for(let i=0;i<2000;i++){const v=sd*sd;m+=.04*(W*(x-W*m)/S2-m);sd=Math.exp(Math.log(sd)+.04*(-W*W/(2*S2)-.5+1/(2*v))*2*v)}draw1();return}opt=!opt;$('b1').textContent=opt?'Stop':'Optimize q';step()});
+watch($('f1'),draw1);
+
+/* viewer 2: decoder mean = K-knot spline of the ideal map, plus Gaussian noise sigma */
+const WD=[.4,.6],MD=[-1.6,1.5],SD=[.45,.5];
+const pd=v=>WD[0]*npdf(v,MD[0],SD[0])+WD[1]*npdf(v,MD[1],SD[1]),cdf=v=>WD[0]*Phi((v-MD[0])/SD[0])+WD[1]*Phi((v-MD[1])/SD[1]);
+function T(z){const u=Phi(z);let lo=-12,hi=12;for(let i=0;i<55;i++){const md=(lo+hi)/2;cdf(md)<u?lo=md:hi=md}return(lo+hi)/2}
+const NG=360,XG=Array.from({length:NG},(_,i)=>-5+10*i/(NG-1)),DX=10/(NG-1),PG=XG.map(pd);let HD=0;PG.forEach(p=>{if(p>1e-300)HD-=p*Math.log(p)*DX});
+const Z0=Array.from({length:160},()=>gauss()),E0=Z0.map(()=>gauss());
+let K=4,sig=.3,KZ=[],KX=[],QK=[],QS=[];
+function fK(z){const n=KZ.length;let j=0;if(z>=KZ[n-1])j=n-2;else while(j<n-2&&z>KZ[j+1])j++;return KX[j]+(z-KZ[j])*(KX[j+1]-KX[j])/(KZ[j+1]-KZ[j])}
+function densK(v){const n=KZ.length;let j;if(v<=KX[0])j=0;else if(v>=KX[n-1])j=n-2;else{j=0;while(j<n-2&&v>KX[j+1])j++}const sl=(KX[j+1]-KX[j])/(KZ[j+1]-KZ[j]),z=KZ[j]+(v-KX[j])/sl;return phi(z)/sl}
+function conv(Q,s){if(s<DX*.6)return Q.slice();const ker=[],r=Math.ceil(4*s/DX);for(let k=-r;k<=r;k++)ker.push(npdf(k*DX,0,s)*DX);return Q.map((_,i)=>{let a=0;for(let k=-r;k<=r;k++){const j=i+k;if(j>=0&&j<NG)a+=Q[j]*ker[k+r]}return a})}
+const nll=Q=>{let a=0;PG.forEach((p,i)=>{a-=p*Math.log(Math.max(Q[i],1e-300))*DX});return a};
+let best=[0,0];
+function compK(){KZ=Array.from({length:K},(_,i)=>-3+6*i/(K-1));KX=KZ.map(T);QK=XG.map(densK);
+best=[1e9,0];for(let s=.02;s<=2;s+=.02){const v=nll(conv(QK,s));if(v<best[0])best=[v,s]}$('s2kv').textContent=K;$('r2b').textContent=best[1].toFixed(2)+' (NLL '+best[0].toFixed(3)+')';compS()}
+function compS(){QS=conv(QK,sig);$('s2sv').textContent=sig.toFixed(2);$('r2a').textContent=nll(QS).toFixed(3);$('r2c').textContent=HD.toFixed(3);draw2()}
+function draw2(){if(!QS.length)return;const {c,w,h}=fit($('c2')),ink=css('--ink'),em=css('--em'),mut=css('--mut'),line=css('--line');
+const X=v=>(v+4.5)/9*w,base=h*.62,mx=Math.max(...PG,...QS)*1.1,Y=v=>base-v/mx*(base-14);
+c.strokeStyle=line;c.beginPath();c.moveTo(0,base);c.lineTo(w,base);c.stroke();
+c.globalAlpha=.3;c.fillStyle=em;c.beginPath();c.moveTo(X(-5),base);XG.forEach((v,i)=>c.lineTo(X(v),Y(PG[i])));c.lineTo(X(5),base);c.fill();c.globalAlpha=1;
+poly(c,XG.map(X),PG.map(Y),em,2);poly(c,XG.map(X),QS.map(Y),ink,2.4);
+const r1=base+(h-base)*.38,r2=base+(h-base)*.78;label(c,'decoder mean',4,r1-12,mut,12);label(c,'mean + noise',4,r2-12,mut,12);
+c.lineWidth=1.4;Z0.forEach((z,i)=>{const a=fK(z),b=a+sig*E0[i];c.strokeStyle=ink;c.beginPath();c.moveTo(X(a),r1-6);c.lineTo(X(a),r1+6);c.stroke();c.strokeStyle=PINK;c.beginPath();c.moveTo(X(b),r2-6);c.lineTo(X(b),r2+6);c.stroke()})}
+$('s2k').addEventListener('input',e=>{K=+e.target.value;compK()});
+$('s2s').addEventListener('input',e=>{sig=+e.target.value;compS()});
+$('b2').addEventListener('click',()=>{sig=best[1];$('s2s').value=sig;compS()});
+watch($('f2'),draw2);compK();
+
+document.querySelectorAll('.cp').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.nextElementSibling.textContent);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',1600)}));
+const redrawAll=()=>DRAW.forEach(f=>f());
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redrawAll);
+new MutationObserver(redrawAll).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+</body>
+</html>

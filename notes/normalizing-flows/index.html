@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Normalizing flow notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, precise study reference — a notebook you return to when lost
+   COLOUR and TYPE: white, emerald #00a86b, pale pink #ffd6e0, black; Schibsted Grotesk
+   LAYOUT: hero viewer, section links, numbered compartments, code, quick notes */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#e9f3ee);--mut:light-dark(#4a5550,#9bb3a8);--em:light-dark(#00a86b,#1fd18f);--emd:light-dark(#007a4d,#5fe3ad);--pk:light-dark(#ffd6e0,#3a1822);--pki:light-dark(#8a1f3d,#ffc2d1);--line:light-dark(#d9e2dd,#1d3329);--card:light-dark(#f4f8f6,#0a1f16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.1;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,34px)}h3{font-size:19px;font-weight:700}
+p{max-width:68ch;margin:0 0 1em}.mut{color:var(--mut)}a{color:var(--emd)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:260px;background:var(--card);border-radius:14px;border:1.5px solid var(--line)}.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere;font-family:"JetBrains Mono",monospace;font-size:.9em}html{scroll-padding-top:72px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button:focus-visible,input:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+input[type=range]{accent-color:var(--em);width:100%;min-height:44px}
+.math{overflow-x:auto;overflow-y:hidden;padding:4px 0;margin:0 0 1em}.box .math,.fam .math{font-size:15px}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero .fig{aspect-ratio:1/1;min-height:300px}
+.tag{display:inline-block;background:var(--pk);color:var(--pki);font-weight:700;font-size:14px;padding:4px 12px;border-radius:6px;margin-bottom:14px}
+.back{display:inline-block;color:var(--mut);text-decoration:none;font-size:15px;margin-bottom:12px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.ctl .grow{flex:1 1 220px;display:flex;gap:10px;align-items:center}.ctl label{white-space:nowrap;flex:none}.ctl .grow input{flex:1 1 auto;width:auto;min-width:60px}.mech button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:6px 14px;text-align:left;line-height:1.25;font-weight:700}.mech small{font-size:12.5px;font-weight:400;opacity:.8}.ctl b{font-variant-numeric:tabular-nums;min-width:3ch}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut);margin-top:10px}.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+.read{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;margin-top:10px}.read b{font-variant-numeric:tabular-nums}
+.howto{margin:0 0 14px;padding-left:1.3em;font-size:15.5px;max-width:60ch}.howto li{margin-bottom:6px}
+.cap{background:var(--pk);color:var(--pki);border-radius:10px;padding:12px 16px;font-size:15.5px;max-width:none}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);border-block:1.5px solid var(--line);background:var(--bg)}
+nav.scroll a{color:var(--ink);text-decoration:none;padding:10px 14px;border-radius:8px;font-weight:500;font-size:15px}nav.scroll a:hover{background:var(--card)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+.box{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:20px 22px}
+.box.em{background:var(--em);color:#04140d;border-color:var(--em)}.box.em a{color:#04140d}
+.box.pk{background:var(--pk);color:var(--pki);border-color:transparent}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}.pair .fig{aspect-ratio:4/3;min-height:220px}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.tri .fig{aspect-ratio:1/1;min-height:180px}
+.stat{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;margin:8px 2px 0;font-size:15px}.stat b{font-variant-numeric:tabular-nums}
+.wide{aspect-ratio:16/8;min-height:280px}
+table{border-collapse:collapse;width:100%;margin:8px 0 24px}th,td{text-align:left;padding:10px 12px;border-bottom:1.5px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--mut);font-weight:500}td:first-child{font-weight:700}
+.tbl{overflow-x:auto}
+.code{position:relative;background:#04140d;color:#d8efe4;border-radius:14px;padding:20px 22px;margin:0 0 20px}
+.code pre{margin:0;font:14px/1.6 "JetBrains Mono",monospace}.code button{position:absolute;top:10px;right:10px;color:#d8efe4;border-color:#3d6b57;min-height:36px;font-size:14px}
+.cheat{background:var(--em);color:#04140d}.cheat .box{background:var(--bg);color:var(--ink);border-color:transparent}
+.series{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.series a{font-size:14px;padding:6px 10px;border-radius:6px;background:var(--bg);color:var(--ink);text-decoration:none}
+@media(max-width:760px){.hero,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.pair,.tri{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'}};</script>
+</head>
+<body>
+<header class="band"><div class="wrap hero">
+<div>
+<a class="back" href="/notes/#generative-modeling">&larr; Blog</a><br>
+<span class="tag">Generative Modeling</span>
+<h1>Normalizing flows: invertible maps with exact likelihood</h1>
+<p>Push a Gaussian through an invertible network \(x=f_\theta(z)\). Because \(f\) can be inverted and its Jacobian determinant is cheap, the density of every \(x\) is exact. Train by maximum likelihood; sample with one forward pass.</p>
+<ol class="howto">
+<li><b>Grid lines</b> are the images of a regular grid in \(z\)-space; <b>green shading</b> is the exact density \(p(x)\); <b>black dots</b> are samples.</li>
+<li><b>Layers applied</b> adds affine coupling layers one at a time. Each one moves only half the coordinates, using the other half as input.</li>
+<li><b>Scale and shift</b> set how strongly each layer warps. The readouts check that the density still integrates to 1 and that the inverse is exact.</li>
+</ol>
+<p class="cap" id="cap1"></p>
+</div>
+<div>
+<div class="fig" id="f1"><canvas id="c1" aria-label="Gaussian warped by coupling layers with exact density"></canvas></div>
+<div class="ctl"><div class="grow"><label for="s1l">layers applied</label><input type="range" id="s1l" min="0" max="6" step="1" value="2"><b id="s1lv"></b></div></div>
+<div class="ctl"><div class="grow"><label for="s1a">scale strength</label><input type="range" id="s1a" min="0" max="1" step="0.02" value="0.3"><b id="s1av"></b></div>
+<div class="grow"><label for="s1b">shift strength</label><input type="range" id="s1b" min="0" max="2" step="0.05" value="1"><b id="s1bv"></b></div></div>
+<div class="read"><span>∫p over the view <b id="r1a"></b></span><span>max |f⁻¹(f(z)) − z| <b id="r1b"></b></span><span>mean log|det| <b id="r1c"></b></span></div>
+</div>
+</div></header>
+
+<nav class="scroll" aria-label="Sections"><a href="#problem">1. The problem</a><a href="#method">2. The method</a><a href="#compare">3. Versus alternatives</a><a href="#train">4. Training by likelihood</a><a href="#code">5. Code</a><a href="#robotics">6. For robotics</a><a href="#cheat">7. Quick notes</a></nav>
+
+<section class="band" id="problem"><div class="wrap">
+<h2>1. The problem it solves</h2>
+<div class="two">
+<div class="box"><h3>Before: samplers without densities, densities without samplers</h3>
+<p style="margin:0">A generator \(x=G(z)\) samples easily, but the density of its outputs is unknown (GAN). A latent-variable model has a density only as an intractable integral (VAE). An energy model has a density only up to \(Z\) (EBM). None gives exact \(\log p(x)\) and fast sampling together.</p></div>
+<div class="box em"><h3>The flow answer</h3>
+<p style="margin:0">Make \(G\) a bijection with \(\dim z=\dim x\). Then the change-of-variables formula gives the density exactly. The design problem becomes: build layers that are expressive, invertible in closed form, and have a Jacobian determinant cheaper than the general \(O(d^3)\) (Dinh et al. 2015, 2017).</p></div>
+</div>
+</div></section>
+
+<section class="band" id="method" style="background:var(--card)"><div class="wrap">
+<h2>2. The method, step by step</h2>
+<div class="two">
+<div>
+<h3>Change of variables</h3>
+<div class="math">\[x=f_\theta(z),\ z\sim p_z\quad\Longrightarrow\quad\log p_\theta(x)=\log p_z\big(f_\theta^{-1}(x)\big)+\log\Big|\det\frac{\partial f_\theta^{-1}}{\partial x}\Big|\]</div>
+<h3>Compose simple layers</h3>
+<div class="math">\[f=f_L\circ\dots\circ f_1,\qquad\log\big|\det J_f\big|=\textstyle\sum_{l}\log\big|\det J_{f_l}\big|\]</div>
+<h3>Affine coupling (RealNVP)</h3>
+<p>Split \(x=(x_a,x_b)\). Keep \(x_a\); transform \(x_b\) with a scale and shift computed from \(x_a\) by any network:</p>
+<div class="math">\[y_a=x_a,\quad y_b=x_b\odot e^{s(x_a)}+t(x_a)\]</div>
+</div>
+<div>
+<h3>Why it is cheap</h3>
+<p>The Jacobian is triangular, so its determinant is the product of the diagonal:</p>
+<div class="math">\[\log|\det J|=\textstyle\sum_j s_j(x_a),\qquad x_b=(y_b-t(y_a))\odot e^{-s(y_a)}\]</div>
+<p>Inversion needs no inverse of \(s\) or \(t\). Alternate which half is transformed, so every coordinate gets warped.</p>
+<h3>Train and sample</h3>
+<div class="math">\[\mathcal L(\theta)=-\mathbb E_{x\sim p_{\text{data}}}\Big[\log p_z\big(f_\theta^{-1}(x)\big)+\log\big|\det J_{f_\theta^{-1}}(x)\big|\Big]\]</div>
+<p>Sample with \(x=f_\theta(z)\), one pass. Other layer types: autoregressive flows (MAF/IAF), monotone splines (neural spline flows), and continuous flows defined by an ODE.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="compare"><div class="wrap">
+<h2>3. How it differs from its alternatives</h2>
+<div class="tbl"><table class="stack">
+<thead><tr><th>Aspect</th><th>Discrete flow</th><th>Continuous flow (CNF)</th><th>Flow matching</th><th>VAE</th></tr></thead>
+<tbody>
+<tr><td>Map</td><td>Stack of invertible layers</td><td>ODE \(\dot x=v_\theta(x,t)\)</td><td>Same ODE</td><td>Stochastic decoder, smaller latent</td></tr>
+<tr><td>Likelihood</td><td>Exact, one pass</td><td>Exact, ODE plus trace integral</td><td>Exact via the same integral, if needed</td><td>Lower bound</td></tr>
+<tr><td>Training</td><td>Maximum likelihood</td><td>Maximum likelihood (ODE solves in training)</td><td>Regression, no ODE solves</td><td>ELBO</td></tr>
+<tr><td>Architecture</td><td>Constrained (invertible, cheap det)</td><td>Free</td><td>Free</td><td>Free</td></tr>
+</tbody></table></div>
+<div class="box pk"><b>Precise relation.</b> A CNF is the limit of many small flow layers: the log-density changes by \(\frac{d}{dt}\log p_t(x_t)=-\nabla\!\cdot v_\theta(x_t,t)\). Flow matching learns the same kind of \(v_\theta\) without maximum likelihood, which is why it scales where CNFs did not. The probability-flow ODE of a diffusion model is also a CNF.</div>
+</div></section>
+
+<section class="band" id="train" style="background:var(--card)"><div class="wrap">
+<h2>4. Training a 1-D flow by maximum likelihood, live</h2>
+<p>The flow is \(z=g(x)=e^{\alpha}x+b+\sum_{k=1}^{K}e^{\gamma_k}\tanh\!\big((x-\mu_k)/w\big)\), monotone for any parameters, so \(\log p(x)=\log\varphi(g(x))+\log g'(x)\) is exact. Adam minimizes the negative log-likelihood of 400 data points with analytic gradients.</p>
+<div class="ctl" style="margin:0 0 14px"><button id="b2">Train</button><button id="b2r">Reset</button><div class="grow"><label for="s2k">tanh bumps K</label><input type="range" id="s2k" min="0" max="12" step="1" value="8"><b id="s2kv"></b></div></div>
+<div class="fig wide" id="f2"><canvas id="c2" aria-label="Data histogram, flow density and flow map"></canvas></div>
+<div class="read"><span>Step <b id="r2a">0</b></span><span>NLL on data <b id="r2b"></b></span><span>Data entropy <b id="r2d"></b></span><span>∫p dx <b id="r2c"></b></span></div>
+<p class="mut" id="cap2" style="margin-top:10px"></p>
+</div></section>
+
+<section class="band" id="code"><div class="wrap">
+<h2>5. Minimal training and sampling code</h2>
+<div class="code"><button class="cp">Copy</button><pre><code>import math, torch, torch.nn as nn
+
+class Coupling(nn.Module):
+    def __init__(self, d, flip, h=128):
+        super().__init__()
+        self.flip, self.k = flip, d // 2
+        self.net = nn.Sequential(nn.Linear(self.k, h), nn.SiLU(), nn.Linear(h, 2 * (d - self.k)))
+
+    def _split(self, x):
+        a, b = x[:, :self.k], x[:, self.k:]
+        return (b, a) if self.flip else (a, b)
+
+    def _join(self, a, b):
+        return torch.cat([b, a] if self.flip else [a, b], 1)
+
+    def forward(self, z):                         # z -> x, returns log|det|
+        a, b = self._split(z)
+        s, t = self.net(a).chunk(2, 1)
+        s = torch.tanh(s)                           # keeps scales bounded
+        return self._join(a, b * s.exp() + t), s.sum(1)
+
+    def inverse(self, x):                         # x -> z, returns log|det dz/dx|
+        a, b = self._split(x)
+        s, t = self.net(a).chunk(2, 1)
+        s = torch.tanh(s)
+        return self._join(a, (b - t) * (-s).exp()), -s.sum(1)
+
+layers = nn.ModuleList([Coupling(d, flip=i % 2 == 1) for i in range(8)])
+
+def log_prob(x):
+    logdet = torch.zeros(x.shape[0])
+    for f in reversed(layers):
+        x, ld = f.inverse(x); logdet = logdet + ld
+    return -0.5 * (x ** 2).sum(1) - 0.5 * x.shape[1] * math.log(2 * math.pi) + logdet
+
+loss = -log_prob(x).mean()                    # exact maximum likelihood
+
+@torch.no_grad()
+def sample(n):
+    z = torch.randn(n, d)
+    for f in layers: z, _ = f(z)               # one pass
+    return z</code></pre></div>
+<p>This needs an even split only for simplicity; with odd \(d\), the two halves just have different sizes.</p>
+</div></section>
+
+<section class="band" id="robotics" style="background:var(--card)"><div class="wrap">
+<h2>6. For robotics</h2>
+<p>Flows matter wherever an exact \(\log\pi(a\mid s)\) is needed. The tanh-squashed Gaussian policy of <a href="https://arxiv.org/abs/1801.01290">SAC</a> is a one-layer flow: its log-probability includes the correction \(-\sum_j\log(1-\tanh^2u_j)\), which is exactly a change-of-variables term. Deeper flows give multimodal policies that keep that exact entropy term, and flow densities serve as out-of-distribution scores for states or actions.</p>
+<p>For imitation, flow matching and diffusion now dominate because they keep the expressiveness without the invertibility constraint; they are the continuous-time descendants of this family.</p>
+</div></section>
+
+<section class="band cheat" id="cheat"><div class="wrap">
+<h2>7. Quick notes</h2>
+<div class="two">
+<div class="box"><h3>The four lines</h3>
+<div class="math">\[\log p(x)=\log p_z(f^{-1}(x))+\log|\det\partial f^{-1}/\partial x|\]</div>
+<div class="math">\[y_a=x_a,\ \ y_b=x_b\odot e^{s(x_a)}+t(x_a)\]</div>
+<div class="math">\[\log|\det J|=\textstyle\sum_j s_j(x_a)\]</div>
+<div class="math" style="margin:0">\[\tfrac{d}{dt}\log p_t(x_t)=-\nabla\!\cdot v(x_t,t)\]</div>
+</div>
+<div class="box"><h3>The ideas in one breath</h3>
+<p>Restrict the generator to bijections, and the change-of-variables formula gives an exact likelihood. Coupling layers make the inverse and the determinant cheap by changing half the coordinates at a time with a triangular Jacobian. Training is plain maximum likelihood; sampling is one pass. The price is architecture: invertibility and full-dimensional latents. Continuous flows remove the constraint, and flow matching removes the cost of training them.</p>
+<h3>Further reading</h3>
+<p><a href="https://arxiv.org/abs/1410.8516">Dinh et al., NICE</a> · <a href="https://arxiv.org/abs/1505.05770">Rezende and Mohamed, Variational inference with flows</a> · <a href="https://arxiv.org/abs/1605.08803">Dinh et al., RealNVP</a> · <a href="https://arxiv.org/abs/1807.03039">Kingma and Dhariwal, Glow</a> · <a href="https://arxiv.org/abs/1906.04032">Durkan et al., Neural spline flows</a> · <a href="https://arxiv.org/abs/1912.02762">Papamakarios et al., Flows review</a></p>
+<h3>Series</h3>
+<div class="series"><a href="/notes/generative-modeling-math/">What they all solve</a><a href="/notes/generative-models-compared/">Compared</a><a href="/notes/autoregressive-models/">AR</a><a href="/notes/variational-autoencoders/">VAE</a><a href="/notes/generative-adversarial-networks/">GAN</a><a href="/notes/energy-based-models/">EBM</a><a href="/notes/diffusion-models/">Diffusion</a><a href="/notes/flow-matching/">Flow matching</a><a href="/notes/consistency-models/">Consistency</a></div>
+</div>
+</div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const gauss=()=>{const u=rnd()||1e-9,v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color='var('+n+')';return getComputedStyle(probe).color||'#000'};
+function fit(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,c=cv.getContext('2d');cv.width=Math.max(1,r.width*d);cv.height=Math.max(1,r.height*d);c.setTransform(d,0,0,d,0,0);return{c,w:r.width,h:r.height}}
+function dot(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+function poly(c,xs,ys,col,lw,dash){c.strokeStyle=col;c.lineWidth=lw||2;c.setLineDash(dash||[]);c.beginPath();for(let i=0;i<xs.length;i++)i?c.lineTo(xs[i],ys[i]):c.moveTo(xs[i],ys[i]);c.stroke();c.setLineDash([])}
+function label(c,t,x,y,col,size,weight){c.fillStyle=col;c.font=(weight||500)+' '+(size||13)+'px "Schibsted Grotesk",sans-serif';c.fillText(t,x,y)}
+const PINK='#e0567d',reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const npdf=(x,m,s)=>Math.exp(-((x-m)**2)/(2*s*s))/(s*Math.sqrt(2*Math.PI));
+function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+.3275911*x),y=1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return s*y}
+const Phi=x=>.5*(1+erf(x/Math.SQRT2)),phi=x=>Math.exp(-x*x/2)/Math.sqrt(2*Math.PI);
+const DRAW=[];function watch(el,f){DRAW.push(f);new ResizeObserver(()=>f()).observe(el)}
+function seg(sel,cb){const bs=document.querySelectorAll(sel);bs.forEach(b=>b.addEventListener('click',()=>{bs.forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b)}))}
+
+/* viewer 1: 2-D affine coupling layers with exact inverse and density */
+let NL=2,SA=.3,SB=1;
+const LS=[[u=>Math.tanh(u),u=>.45*u*u-.9],[u=>-Math.tanh(.5*u),u=>.5*Math.sin(1.2*u)],[u=>Math.tanh(.5*u),u=>.3*Math.sin(1.5*u)],[u=>0,u=>.3*Math.tanh(u)],[u=>-.5*Math.tanh(u),u=>.2*u],[u=>.3*Math.tanh(u),u=>0]];
+const sF=(u,l)=>SA*LS[l][0](u),tF=(u,l)=>SB*LS[l][1](u);
+function fwd(z){let x=z[0],y=z[1],ld=0;for(let l=0;l<NL;l++){if(l%2===0){const s=sF(x,l);y=y*Math.exp(s)+tF(x,l);ld+=s}else{const s=sF(y,l);x=x*Math.exp(s)+tF(y,l);ld+=s}}return[x,y,ld]}
+function inv(p){let x=p[0],y=p[1],ld=0;for(let l=NL-1;l>=0;l--){if(l%2===0){const s=sF(x,l);y=(y-tF(x,l))*Math.exp(-s);ld-=s}else{const s=sF(y,l);x=(x-tF(y,l))*Math.exp(-s);ld-=s}}return[x,y,ld]}
+const Z1=Array.from({length:220},()=>[gauss(),gauss()]);
+function draw1(){const {c,w,h}=fit($('c1')),S=Math.min(w,h),R=6,X=v=>w/2+v/R*S/2,Y=v=>h/2-v/R*S/2,ink=css('--ink'),em=css('--em'),mut=css('--mut');
+const N=72,cell=2*R/N;let mx=0,tot=0;const P=[];
+for(let i=0;i<N;i++)for(let j=0;j<N;j++){const px=-R+(i+.5)*cell,py=-R+(j+.5)*cell,[zx,zy,ld]=inv([px,py]),p=Math.exp(-(zx*zx+zy*zy)/2+ld)/(2*Math.PI);P.push(p);tot+=p*cell*cell;if(p>mx)mx=p}
+c.fillStyle=em;for(let i=0;i<N;i++)for(let j=0;j<N;j++){c.globalAlpha=Math.min(1,P[i*N+j]/mx*.85);c.fillRect(X(-R+i*cell),Y(-R+(j+1)*cell),S/N+.6,S/N+.6)}c.globalAlpha=1;
+c.strokeStyle=mut;c.lineWidth=1;for(let g=-2;g<=2.01;g+=.5){for(const dir of [0,1]){c.beginPath();for(let k=0;k<=80;k++){const u=-2.2+4.4*k/80,z=dir?[g,u]:[u,g],q=fwd(z);k?c.lineTo(X(q[0]),Y(q[1])):c.moveTo(X(q[0]),Y(q[1]))}c.stroke()}}
+let err=0,lds=0;Z1.forEach(z=>{const q=fwd(z),r=inv([q[0],q[1]]);err=Math.max(err,Math.hypot(r[0]-z[0],r[1]-z[1]));lds+=q[2];dot(c,X(q[0]),Y(q[1]),2.2,ink)});
+$('r1a').textContent=tot.toFixed(3);$('r1b').textContent=err.toExponential(1);$('r1c').textContent=(lds/Z1.length).toFixed(3);
+$('s1lv').textContent=NL;$('s1av').textContent=SA.toFixed(2);$('s1bv').textContent=SB.toFixed(2);
+$('cap1').textContent=NL===0?'No layers: the identity map, so p(x) is the standard Gaussian and the grid is square.':'After '+NL+' coupling layer'+(NL>1?'s':'')+', the Gaussian is bent into a crescent; the first layer alone already shifts y by a parabola in x. Where the grid cells are stretched, the density thins out by exactly the log-determinant; ∫p stays at 1 (up to mass outside the view) and the inverse is exact to rounding error.'}
+[['s1l',v=>NL=v],['s1a',v=>SA=v],['s1b',v=>SB=v]].forEach(([id,f])=>$(id).addEventListener('input',e=>{f(+e.target.value);draw1()}));
+watch($('f1'),draw1);
+
+/* viewer 2: 1-D monotone flow trained by MLE with Adam */
+const WD=[.4,.6],MD=[-1.6,1.5],SDv=[.45,.5],DATA=Array.from({length:400},()=>rnd()<WD[0]?MD[0]+SDv[0]*gauss():MD[1]+SDv[1]*gauss());
+const pd=v=>WD[0]*npdf(v,MD[0],SDv[0])+WD[1]*npdf(v,MD[1],SDv[1]);let HD=0;for(let v=-6;v<6;v+=.01){const p=pd(v);if(p>1e-300)HD-=p*Math.log(p)*.01}
+const BW=.5;let K=8,MU=[],th=[],mo=[],ve=[],it=0,train=false;
+function reset2(){MU=Array.from({length:K},(_,k)=>K===1?0:-3+6*k/(K-1));th=[0,0,...MU.map(()=>-3)];mo=th.map(()=>0);ve=th.map(()=>0);it=0;$('s2kv').textContent=K;stats2()}
+function gg(v){const a=Math.exp(th[0]);let g=a*v+th[1],gp=a;for(let k=0;k<K;k++){const t=Math.tanh((v-MU[k])/BW),c=Math.exp(th[2+k]);g+=c*t;gp+=c*(1-t*t)/BW}return[g,gp]}
+function lossGrad(){const G=th.map(()=>0);let L=0;const a=Math.exp(th[0]);
+for(const v of DATA){const T=[],Sx=[];let g=a*v+th[1],gp=a;for(let k=0;k<K;k++){const t=Math.tanh((v-MU[k])/BW),s=1-t*t,c=Math.exp(th[2+k]);T.push(t);Sx.push(s);g+=c*t;gp+=c*s/BW}
+L+=.5*g*g-Math.log(gp)+.5*Math.log(2*Math.PI);const dg=g,dgp=-1/gp;G[0]+=dg*a*v+dgp*a;G[1]+=dg;for(let k=0;k<K;k++){const c=Math.exp(th[2+k]);G[2+k]+=dg*c*T[k]+dgp*c*Sx[k]/BW}}
+return[L/DATA.length,G.map(x=>x/DATA.length)]}
+function adam(){const [,G]=lossGrad();it++;const lr=.05,b1=.9,b2=.999;for(let i=0;i<th.length;i++){mo[i]=b1*mo[i]+(1-b1)*G[i];ve[i]=b2*ve[i]+(1-b2)*G[i]*G[i];th[i]-=lr*(mo[i]/(1-b1**it))/(Math.sqrt(ve[i]/(1-b2**it))+1e-8)}}
+let L2=0,INT=0;
+function stats2(){L2=lossGrad()[0];INT=0;for(let v=-12;v<12;v+=.01){const [g,gp]=gg(v);INT+=phi(g)*gp*.01}
+$('r2a').textContent=it;$('r2b').textContent=L2.toFixed(3);$('r2c').textContent=INT.toFixed(4);$('r2d').textContent=HD.toFixed(3);
+$('cap2').textContent=it===0?'Untrained: g is nearly the identity, so the model is close to a standard Gaussian. Press Train.':K===0?'With K = 0 the flow is affine: the best it can do is one Gaussian, whatever the training time.':'Every step lowers the exact NLL towards the data entropy, the lowest expected NLL any model can reach (on a finite sample it can dip slightly below). ∫p stays 1 at every step: the model is always a normalized density, unlike an energy-based model.';draw2()}
+function draw2(){const {c,w,h}=fit($('c2')),ink=css('--ink'),em=css('--em'),mut=css('--mut'),line=css('--line'),X=v=>(v+4.5)/9*w,base=h-16;
+const bins=new Array(45).fill(0);DATA.forEach(v=>{const b=Math.floor((v+4.5)/9*45);if(b>=0&&b<45)bins[b]++});const bw=9/45,dens=bins.map(n=>n/DATA.length/bw);
+const xs=Array.from({length:300},(_,i)=>-4.5+9*i/299),q=xs.map(v=>{const [g,gp]=gg(v);return phi(g)*gp}),mx=Math.max(...dens,...q)*1.1,Y=v=>base-v/mx*(base-14);
+c.globalAlpha=.35;c.fillStyle=em;bins.forEach((n,b)=>{c.fillRect(X(-4.5+b*bw)+1,Y(dens[b]),w/45-2,base-Y(dens[b]))});c.globalAlpha=1;
+c.strokeStyle=line;c.beginPath();c.moveTo(0,base);c.lineTo(w,base);c.stroke();
+const gz=xs.map(v=>gg(v)[0]),YZ=z=>h/2-z/4*(h/2-14);poly(c,xs.map(X),gz.map(v=>YZ(Math.max(-4.5,Math.min(4.5,v)))),PINK,1.8,[5,4]);
+poly(c,xs.map(X),q.map(Y),ink,2.4);label(c,'z = g(x) (dashed)',8,16,PINK,12,600);label(c,'p(x) = φ(g(x)) g′(x)',8,34,ink,12,600)}
+function loop(){if(!train)return;for(let k=0;k<4;k++)adam();stats2();if(it>=1500){train=false;$('b2').textContent='Train';return}requestAnimationFrame(loop)}
+$('b2').addEventListener('click',()=>{if(reduce){for(let k=0;k<800;k++)adam();stats2();return}train=!train;$('b2').textContent=train?'Pause':'Train';loop()});
+$('b2r').addEventListener('click',()=>{train=false;$('b2').textContent='Train';reset2()});
+$('s2k').addEventListener('input',e=>{K=+e.target.value;train=false;$('b2').textContent='Train';reset2()});
+watch($('f2'),draw2);reset2();
+
+document.querySelectorAll('.cp').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.nextElementSibling.textContent);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',1600)}));
+const redrawAll=()=>DRAW.forEach(f=>f());
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redrawAll);
+new MutationObserver(redrawAll).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+</body>
+</html>
