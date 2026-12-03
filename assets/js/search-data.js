@@ -16,6 +16,13 @@ ninja.data = [{
           handler: () => {
             window.location.href = "/projects/";
           },
+        },{id: "nav-notes",
+          title: "notes",
+          description: "Study notes with interactive viewers, grouped by topic. Written to come back to whenever I&#39;m lost.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/notes/";
+          },
         },{id: "nav-cv",
           title: "CV",
           description: "M.S. student in Robotics, Systems, and Control at ETH Zurich. A PDF version is available via the button below.",
